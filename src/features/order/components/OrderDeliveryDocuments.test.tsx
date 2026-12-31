@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ORDER_DELIVERY_DOCUMENT_PERMISSIONS, UI_LABELS } from "@/constants";
 
+import { ApiError } from "@/lib/api/error";
+
 import { apiOrder } from "../__fixtures__/order";
 import { ORDER_PERMISSION_SETS, mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
 import { OrderDetail } from "./OrderDetail";
@@ -52,12 +54,16 @@ const documents = [
   },
 ];
 
-async function renderDetail(permissions: readonly PermissionCode[]) {
+async function renderDetail(
+  permissions: readonly PermissionCode[],
+  routes: Record<string, () => unknown> = {},
+) {
   const get = mockOrderApiGet(permissions, {
     [DETAIL_PATH]: () => apiOrder,
     [DOCS_PATH]: () => documents,
     [`${DOCS_PATH}/pod-files/pod-1/download-url`]: () => ({ url: "https://files.example/pod" }),
     [`${DOCS_PATH}/waybill-files/wb-1/download-url`]: () => ({ url: "https://files.example/wb" }),
+    ...routes,
   });
   await act(async () => {
     renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
@@ -84,6 +90,24 @@ describe("OrderDetail — file vận đơn & POD cho Sale (docs 09 §2, §7)", (
     await user.click(within(card).getByRole("button", { name: `${D.download} van-don.pdf` }));
     expect(open).toHaveBeenCalledWith("https://files.example/wb", "_blank", "noopener,noreferrer");
     expect(get.mock.calls.filter(([url]) => String(url).endsWith("/download-url"))).toHaveLength(2);
+  });
+
+  it("không lấy được link tải: báo lỗi ngay trong khối, các file vẫn còn để bấm lại", async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    await renderDetail(
+      [...ORDER_PERMISSION_SETS.salesStaff, ORDER_DELIVERY_DOCUMENT_PERMISSIONS.read],
+      {
+        [`${DOCS_PATH}/pod-files/pod-1/download-url`]: () => {
+          throw new ApiError(500, "INTERNAL_ERROR", "boom");
+        },
+      },
+    );
+    const card = await screen.findByRole("region", { name: D.title });
+    await user.click(within(card).getByRole("button", { name: `${D.download} bien-ban.pdf` }));
+    expect(await within(card).findByText(D.downloadFailed)).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: `${D.download} bien-ban.pdf` })).toBeEnabled();
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("không có quyền: không thấy thẻ, không gọi API file", async () => {

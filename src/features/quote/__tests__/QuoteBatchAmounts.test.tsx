@@ -52,6 +52,21 @@ describe("QuoteBatchAmounts", () => {
     expect(screen.queryByText(B.onSave)).toBeNull();
   });
 
+  it("nháp đang sửa khác lần lưu cuối: giữ số thùng và ngày, tiền chờ lần lưu sau", () => {
+    renderScreen(
+      <QuoteBatchAmounts
+        quote={quoteWith({ batchAmounts: [amount(1), amount(2)] })}
+        amountsHold={false}
+      />,
+      "SALES_STAFF",
+    );
+    const table = screen.getByRole("table", { name: B.caption });
+    expect(within(table).getByText("01/12/2099")).toBeInTheDocument();
+    expect(within(table).getAllByText("30")).toHaveLength(2);
+    expect(table).not.toHaveTextContent("38.880.000");
+    expect(screen.getByText(B.onSave)).toBeInTheDocument();
+  });
+
   it("báo giá không có đợt: không vẽ gì", () => {
     const { container } = renderScreen(
       <QuoteBatchAmounts

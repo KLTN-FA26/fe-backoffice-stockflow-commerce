@@ -3,7 +3,6 @@
  * (`GET /fulfillment/tasks?orderId=`, `GET /fulfillment/shipments?orderId=`, ứng viên lập kế hoạch).
  */
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -164,7 +163,7 @@ describe("PlanLoadLink (trạm kiểm thùng)", () => {
   });
 });
 
-describe("OrderBatchFlowLinks (thẻ từng đợt giao)", () => {
+describe("OrderBatchFlowLinks (hàng của từng đợt giao)", () => {
   const rows = [
     shipmentRow({
       shipmentId: "shp-1",
@@ -178,25 +177,23 @@ describe("OrderBatchFlowLinks (thẻ từng đợt giao)", () => {
     shipmentRow({ shipmentId: "shp-2", code: "SO-1-S2", deliveryBatchId: "batch-2" }),
   ];
 
-  it("nút chính là chuyến xe của đúng đợt; lô giao và kế hoạch nằm trong ▾", async () => {
-    const user = userEvent.setup();
+  it("chuyến xe của đúng đợt đứng đầu, rồi lô giao và kế hoạch", async () => {
     mockOrderApiGet(PLANNER, routes({ "/fulfillment/shipments": () => bePage(rows) }));
     renderOrderScreen(
       <OrderBatchFlowLinks orderId="ord-1" status="Shipped" batchId="batch-1" batchSeq={1} />,
     );
     const main = await screen.findByRole("link", { name: "Chuyến xe LD-0001" });
     expect(main.getAttribute("href")).toBe("/admin/loads/ld-1");
-    await user.click(screen.getByRole("button", { name: "Liên kết khác của đợt 1" }));
-    expect(
-      (await screen.findByRole("link", { name: "Lô giao SO-1-S1" })).getAttribute("href"),
-    ).toBe("/admin/shipments/shp-1");
+    expect(screen.getByRole("link", { name: "Lô giao SO-1-S1" }).getAttribute("href")).toBe(
+      "/admin/shipments/shp-1",
+    );
     expect(screen.getByRole("link", { name: "Kế hoạch LP-0001" }).getAttribute("href")).toBe(
       "/admin/load-plans/lp-1",
     );
     expect(screen.queryByRole("link", { name: /SO-1-S2/ })).toBeNull();
   });
 
-  it("chưa có chuyến → nút chính là lô giao, không có ▾ khi chỉ còn một đích", async () => {
+  it("chưa có chuyến → chỉ còn lô giao", async () => {
     mockOrderApiGet(PLANNER, routes({ "/fulfillment/shipments": () => bePage(rows) }));
     renderOrderScreen(
       <OrderBatchFlowLinks orderId="ord-1" status="Shipped" batchId="batch-2" batchSeq={2} />,
@@ -204,7 +201,7 @@ describe("OrderBatchFlowLinks (thẻ từng đợt giao)", () => {
     expect(
       (await screen.findByRole("link", { name: "Lô giao SO-1-S2" })).getAttribute("href"),
     ).toBe("/admin/shipments/shp-2");
-    expect(screen.queryByRole("button", { name: "Liên kết khác của đợt 2" })).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("đợt không có lô nào → không hiện gì", async () => {

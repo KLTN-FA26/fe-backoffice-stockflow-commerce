@@ -80,7 +80,7 @@ function SignForm({
       : file && file.size > uploadFileMaxBytes("signedContract")
         ? fileTooLargeMessage("signedContract")
         : undefined;
-  // Mục 10: warn only — a passed window is fixed after signing with "Dời cửa sổ giao".
+  // Mục 10: warn only — a passed window is fixed after signing with "Dời hạn giao".
   const passedText = passedBatchesText(passedBatches(contract, today));
 
   return (

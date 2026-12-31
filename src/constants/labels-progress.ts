@@ -43,7 +43,7 @@ export const ORDER_PROGRESS_LABELS = {
   tab: "Tiến độ",
   ariaSteps: (batch: string) => `Tiến độ ${batch}`,
   batch: (seq: number) => (seq === 0 ? "Cả đơn" : `Đợt ${seq}`),
-  window: "Cửa sổ giao",
+  window: "Hạn giao",
   late: "Trễ",
   expected: "Dự kiến",
   /** Lý do vướng mã lạ / `HOLD_` lạ. */

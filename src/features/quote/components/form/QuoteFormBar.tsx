@@ -37,7 +37,10 @@ export function QuoteFormBar({
   // BR-S12: khách có người phụ trách khác → không lưu / gửi được (BE 409 CUSTOMER_OWNED_BY_OTHER_SALES). UI-only.
   const ownerBlocked = owner.blockedReason ?? null;
   return (
-    <FormBottomBar note={<SalesOwnerAccessNote access={owner} id="quote-owner-blocked" />}>
+    <FormBottomBar
+      contentWidth
+      note={<SalesOwnerAccessNote access={owner} id="quote-owner-blocked" />}
+    >
       <DiscardChangesButton
         dirty={dirty}
         onDiscard={onDiscard}

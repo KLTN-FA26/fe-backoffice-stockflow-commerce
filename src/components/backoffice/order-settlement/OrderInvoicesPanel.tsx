@@ -56,7 +56,11 @@ const COLUMNS: ColumnDef<EInvoiceListItem>[] = [
     key: "grandTotal",
     header: C.grandTotal,
     align: "right",
-    cell: (row) => <span className={CELL.number}>{formatMoney(row.grandTotal, "VND")}</span>,
+    cell: (row) => (
+      <span className="text-ink-primary font-medium whitespace-nowrap">
+        {formatMoney(row.grandTotal, "VND")}
+      </span>
+    ),
   },
 ];
 

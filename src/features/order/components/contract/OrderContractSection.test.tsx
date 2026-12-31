@@ -16,6 +16,7 @@ import { toast } from "@/components/shared/Toast";
 import {
   CONTRACT_LINE_ID,
   CONTRACT_ORDER_ID,
+  contractCancelled,
   contractDraft,
   contractDraftOverdue,
   contractDraftPendingReview,
@@ -32,7 +33,7 @@ import {
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { Order } from "../../types";
@@ -56,7 +57,7 @@ function Harness({ can, next }: { can: (code: PermissionCode) => boolean; next: 
       <button type="button" onClick={() => setOrder(next)}>
         tải lại đơn
       </button>
-      <OrderContractSection order={order} can={can} />
+      <ContractSectionScreen order={order} can={can} />
     </>
   );
 }
@@ -64,7 +65,7 @@ function Harness({ can, next }: { can: (code: PermissionCode) => boolean; next: 
 function renderSection(contract: () => unknown, order: Order = draftOrder, permissions = SALES) {
   const get = mockOrderApiGet(permissions, { [PATH]: contract });
   const can = (code: PermissionCode) => permissions.includes(code);
-  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
   return { get };
 }
 
@@ -74,37 +75,39 @@ describe("Hợp đồng — đọc (B1)", () => {
   it("keeps finance visible without contract-read permission", () => {
     mockOrderApiGet([], {});
     renderOrderScreen(
-      <OrderContractSection order={draftOrder} can={() => false}>
+      <ContractSectionScreen order={draftOrder} can={() => false}>
         <section aria-label="Tài chính">Tài chính đơn</section>
-      </OrderContractSection>,
+      </ContractSectionScreen>,
     );
     expect(screen.getByRole("region", { name: "Tài chính" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^Hợp đồng/ })).toBeNull();
   });
 
-  it("places signatures before payment and finance, and history after finance", async () => {
+  it("reads like the paper: delivery, payment, terms, signers; then finance, then history", async () => {
     mockOrderApiGet(SALES, {
       [PATH]: () => contractSent,
       [`${PATH}/signatures`]: () => ({ customer: null, company: null }),
+      [`${PATH}/history`]: () => [contractSent, contractCancelled],
     });
     renderOrderScreen(
-      <OrderContractSection order={draftOrder} can={(code) => SALES.includes(code)}>
+      <ContractSectionScreen order={draftOrder} can={(code) => SALES.includes(code)}>
         <section aria-label="Tài chính">Tài chính đơn</section>
-      </OrderContractSection>,
+      </ContractSectionScreen>,
     );
-    const signature = await screen.findByRole("heading", { name: "Chữ ký" });
-    const payment = screen.getByRole("heading", { name: "Lịch thanh toán" });
-    const finance = screen.getByRole("region", { name: "Tài chính" });
-    const history = screen.getByRole("heading", { name: "Lịch sử hợp đồng" });
-    expect(
-      signature.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      payment.compareDocumentPosition(finance) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      finance.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const history = await screen.findByRole("heading", { name: "Lịch sử hợp đồng" });
+    const inOrder = [
+      screen.getByRole("region", { name: "Các bên" }),
+      ...["Lịch giao", "Lịch thanh toán", "Điều khoản", "Người ký"].map((name) =>
+        screen.getByRole("heading", { level: 3, name }),
+      ),
+      screen.getByRole("region", { name: "Tài chính" }),
+      history,
+    ];
+    for (const [index, next] of inOrder.slice(1).entries())
+      expect(
+        (inOrder[index] as HTMLElement).compareDocumentPosition(next) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
   });
 
   it("keeps one save/discard pair in the draft's fixed action bar", async () => {
@@ -128,7 +131,7 @@ describe("Hợp đồng — đọc (B1)", () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith(PATH, {}));
   });
 
-  it("kế hoạch 2: vừa lập xong → form soạn mở thẳng, bốn phần theo thứ tự, giá trị mặc định gắn 'Gợi ý'", async () => {
+  it("kế hoạch 2: vừa lập xong → form soạn mở thẳng, bốn phần theo thứ tự, một câu nhắc kiểm lại các ô điền sẵn", async () => {
     let created = false;
     renderSection(() => {
       if (!created) throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");
@@ -143,13 +146,16 @@ describe("Hợp đồng — đọc (B1)", () => {
     const headings = within(form.closest("form") as HTMLElement)
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent ?? "");
-    // Numbered cards (the number is drawn, aria-hidden), in the order Sales work.
-    expect(headings[0]).toMatch(/^1Lịch giao/);
-    expect(headings[1]).toMatch(/^2Thanh toán/);
-    expect(headings[2]).toMatch(/^3Điều khoản/);
-    expect(headings.filter((text) => text.includes("Gợi ý")).length).toBeGreaterThan(0);
-    // The default mock answers ready: every section reads "Xong".
-    expect(headings[0]).toContain("Xong");
+    // The parts of the paper, in the order Sales work.
+    expect(headings[0]).toMatch(/^Lịch giao/);
+    expect(headings[1]).toMatch(/^Lịch thanh toán/);
+    expect(headings[2]).toMatch(/^Điều khoản/);
+    // Every part comes filled in: said once at the top, with the answer on whether it can be sent, not on each part.
+    expect(
+      await screen.findByText("Đủ điều kiện gửi. Các ô đã điền sẵn, kiểm lại trước khi gửi."),
+    ).toBeInTheDocument();
+    // The default mock answers ready: no part has anything missing, and none says so.
+    expect(headings.join()).not.toMatch(/Còn thiếu|Xong/);
   });
 
   it("409 CUSTOMER_LEGAL_PROFILE_MISSING → link to the legal profile that comes back to the contract (BO-UX-30)", async () => {
@@ -174,20 +180,24 @@ describe("Hợp đồng — đọc (B1)", () => {
     renderSection(() => contractSent);
     expect(await screen.findByText("HD-20261120-900001-1")).toBeInTheDocument();
     expect(screen.getByText("Đã gửi")).toBeInTheDocument();
-    const lines = screen.getAllByText(/30 thùng · 30\.000 cái/);
-    expect(lines).toHaveLength(2);
-    for (const line of lines)
-      expect(line).toHaveTextContent("LY-GIAY-DEMO-12OZ-XANH · 30 thùng · 30.000 cái");
+    // One row a product, one column a batch, and what the batches come to
+    const goods = screen.getByRole("row", { name: /LY-GIAY-DEMO-12OZ-XANH/ });
+    expect(within(goods).getAllByText("30 thùng")).toHaveLength(2);
+    expect(within(goods).getAllByText("30.000 cái")).toHaveLength(2);
+    expect(within(goods).getByText("60 thùng")).toBeInTheDocument();
+    // A window of several days reads as its last day, the one the contract is held to; its first day stands under it
+    const due = screen.getByRole("row", { name: /^Hạn giao/ });
+    expect(
+      within(due)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["11/12/2099từ 09/12/2099", "25/12/2099từ 23/12/2099", ""]);
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Giá trị đợt là/)).not.toBeInTheDocument();
-    // Giải thích nằm ở biểu tượng (i) trên tiêu đề cột "Giá trị đợt", không còn nút chữ dưới bảng.
-    const valueHeader = screen.getByRole("columnheader", { name: /Giá trị đợt/ });
-    await userEvent.hover(
-      within(valueHeader).getByRole("button", { name: "Giải thích giá trị đợt" }),
-    );
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Giá trị đợt là");
+    // The goods of a batch with their tax, not the order's total: the row's own name says so, no sign to open (S06-7)
+    const worth = screen.getByRole("row", { name: /^Tiền hàng có thuế/ });
+    expect(within(worth).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("DS-02b: cảnh báo OVERDUE trên bản nháp → banner + 'Gửi Kế toán duyệt' mở hộp thoại nhắc lại (15 BR-11)", async () => {
@@ -268,13 +278,13 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
 });
 
 describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
-  it("lệch Σ thùng → 'còn thiếu 5 thùng'; fieldErrors BE gắn đúng ô và banner", async () => {
+  it("lệch Σ thùng → 'Thiếu 5 thùng' ở cuối dòng hàng; fieldErrors BE gắn đúng ô và banner", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
     const cartons = screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)");
     await userEvent.clear(cartons);
     await userEvent.type(cartons, "25");
-    expect(screen.getByText(/còn thiếu 5 thùng/)).toBeInTheDocument();
+    expect(screen.getByText("Thiếu 5 thùng")).toBeInTheDocument();
 
     const message =
       "Dòng LY-GIAY-DEMO-12OZ-XANH: tổng số thùng qua các đợt giao là 55, khác số thùng của dòng đơn là 60.";
@@ -318,7 +328,11 @@ describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
       Element.prototype.scrollIntoView = original;
     });
     renderSection(() => contractDraft);
+    // Opening the form starts at its top too: "Sửa" stands well down the order's page.
     await userEvent.click(await contractAction("Sửa"));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledOnce());
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).id).toBe("contract");
+    scrollIntoView.mockClear();
     vi.spyOn(api, "put").mockResolvedValue({ data: contractDraft });
     await userEvent.click(screen.getByRole("button", { name: "Lưu hợp đồng" }));
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
@@ -378,7 +392,7 @@ describe("WF-02 mục 7 — form cũ không ghi đè bản mới", () => {
     let current: unknown = contractDraft;
     renderSection(() => current);
     await userEvent.click(await contractAction("Sửa"));
-    const samples = await screen.findByLabelText(/Số lần in mẫu miễn phí/);
+    const samples = await screen.findByLabelText(/In mẫu miễn phí/);
     await userEvent.clear(samples);
     await userEvent.type(samples, "3");
     current = newer;
@@ -390,13 +404,13 @@ describe("WF-02 mục 7 — form cũ không ghi đè bản mới", () => {
     await openWhileNewerArrives();
     expect(await screen.findByText(/vừa được người khác lưu/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu hợp đồng" })).toBeDisabled();
-    expect(screen.getByLabelText(/Số lần in mẫu miễn phí/)).toHaveValue("3");
+    expect(screen.getByLabelText(/In mẫu miễn phí/)).toHaveValue("3");
   });
 
   it("bấm Tải lại → form mang giá trị bản mới, Lưu gửi version mới", async () => {
     await openWhileNewerArrives();
     await userEvent.click(await screen.findByRole("button", { name: "Tải lại theo bản mới" }));
-    expect(screen.getByLabelText(/Số lần in mẫu miễn phí/)).toHaveValue("7");
+    expect(screen.getByLabelText(/In mẫu miễn phí/)).toHaveValue("7");
     expect(screen.queryByText(/vừa được người khác lưu/)).not.toBeInTheDocument();
     const put = vi.spyOn(api, "put").mockResolvedValue({ data: newer });
     await userEvent.click(screen.getByRole("button", { name: "Lưu hợp đồng" }));
@@ -478,7 +492,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
       [SUGGESTION]: () => suggestion,
     });
     const can = (code: PermissionCode) => SALES.includes(code);
-    renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+    renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
     await userEvent.click(await contractAction("Sửa"));
     // Lần 1: chưa sửa gì → gợi ý điền ngay, không hỏi.
     await userEvent.click(screen.getByRole("button", { name: /Gợi ý số tiền theo đợt giao/ }));
@@ -552,7 +566,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gửi hợp đồng" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    const field = await screen.findByLabelText("Hạn giao đợt 1");
     expect(await screen.findByText("Cửa sổ giao không được ở quá khứ.")).toBeInTheDocument();
     await waitFor(() => expect(field).toHaveFocus());
     expect(field).toHaveAttribute("aria-invalid", "true");
@@ -604,7 +618,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
     await userEvent.click(await screen.findByRole("button", { name: /Ghi nhận đã ký/ }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/Đợt giao 1 đã qua. Sau khi ký dùng 'Dời cửa sổ giao'/),
+      within(dialog).getByText(/Đợt giao 1 đã qua. Sau khi ký dùng 'Dời hạn giao'/),
     ).toBeInTheDocument();
     const file = new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText(/File đã ký/), file);
@@ -645,7 +659,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
       [`${PATH}/history`]: () => (cancelled ? [cancelledRow] : [contractSent]),
     });
     const can = (code: PermissionCode) => SALES.includes(code);
-    renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+    renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
     vi.spyOn(api, "post").mockRejectedValue(
       new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng."),
     );
@@ -708,7 +722,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     );
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
     await userEvent.click(await contractAction("Tải phụ lục hợp đồng"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Chưa có phụ lục/);
@@ -724,7 +738,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     });
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
     const parties = await screen.findByRole("region", { name: "Các bên" });
     expect(within(parties).getByText("Bên mua")).toBeInTheDocument();
@@ -753,7 +767,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     );
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
     await userEvent.click(await contractAction("Tải biên bản thanh lý"));
     const alert = await screen.findByRole("alert");
@@ -766,7 +780,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     mockOrderApiGet(noRead, routes());
     const can = (code: PermissionCode) => noRead.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
     await waitFor(() => expect(screen.queryByText(/loading/)).not.toBeInTheDocument());
     expect(
@@ -794,14 +808,14 @@ describe("Payment plan editor — bo-20", () => {
       [`/orders/credit-position/${draftOrder.customerId}`]: () => position,
     });
     const can = (code: PermissionCode) => permissions.includes(code);
-    renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+    renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
   };
 
-  it("a % installment shows its amount under the field", async () => {
+  it("a % installment shows what it comes to in the column of the amounts", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
-    // 30 % of 77.550.000 (the total with tax)
-    expect(await screen.findByText(/≈ 23\.265\.000/)).toBeInTheDocument();
+    // 30 % of 77.550.000 (the total with tax), exact: no "≈"
+    expect(await screen.findByText(/^23\.265\.000/)).toBeInTheDocument();
   });
 
   it("the customer's credit sits under the plan: limit, balance, what this contract defers, what is left", async () => {

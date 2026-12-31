@@ -25,16 +25,9 @@ export const QUOTE_FORM_LABELS = {
   skuLockedBadge: "Theo yêu cầu",
   /** The quote lines as one table (GIAO-DIEN §1.2). */
   lines: {
-    title: "Dòng hàng",
     caption: "Các dòng báo giá",
-    no: "#",
-    cartons: "Thùng",
     cartonsOfLine: (lineNo: number) => `Số thùng dòng ${lineNo}`,
-    units: "Cái",
-    check: "Kiểm giá",
-    amount: "Thành tiền",
-    remove: (lineNo: number) => `Xoá dòng ${lineNo}`,
-    actions: "Thao tác",
+    remove: (lineNo: number) => `Bỏ dòng ${lineNo}`,
     needCustomer: "Chọn khách hàng trước.",
     noSkus: "Khách chưa có SKU riêng.",
   },
@@ -43,14 +36,6 @@ export const QUOTE_FORM_LABELS = {
   },
   /** `requestedDeliveryDate`: the day the customer wants the goods by (owner 06/12/2026: "Giao trước ngày"). */
   deliverBy: "Giao trước ngày",
-  /**
-   * `terms`: free text the customer reads on the portal and on the quote PDF, printed after the company's standing
-   * terms as "Điều khoản khác" (BE `QuoteDocument`); not copied into the contract.
-   */
-  terms: {
-    label: "Điều khoản khác",
-    hint: "Khách thấy, in PDF",
-  },
   /** F3 (03/12/2026, option B): Sales type the price of one carton; the BE keeps the unit price. */
   cartonPrice: {
     label: "Giá / thùng",
@@ -65,16 +50,11 @@ export const QUOTE_FORM_LABELS = {
     legacyHint: "Nhập giá một thùng để thay",
     /** ADR-0021: the suggestion is the price band's suggested price, from the SKU's cost (`POST /quotes/price-check`). */
     fromReference: (price: string) => `Dùng giá đề xuất ${price}`,
-    /** The visible text of the suggestion button; `fromReference` stays its accessible name and tooltip. */
-    suggest: (price: string) => `Gợi ý ${price}`,
-    referenceLoading: "Đang tải giá gợi ý…",
+    /** The visible text of that button, under the figure it takes; `fromReference` stays its accessible name. */
+    suggest: "Dùng giá đề xuất",
   },
-  /** Khung tóm tắt bên phải form báo giá. */
+  /** What Sales weigh while pricing: the customer's credit, the lines to approve, and the two ways to save. */
   summary: {
-    region: "Tóm tắt báo giá",
-    customer: "Khách hàng",
-    taxCode: (code: string) => `MST ${code}`,
-    customerCode: (code: string) => `Mã KH ${code}`,
     credit: {
       limit: "Hạn mức công nợ",
       exposure: "Dư nợ trả sau giao",
@@ -83,11 +63,7 @@ export const QUOTE_FORM_LABELS = {
       overdue: (amount: string) =>
         `Có ${amount} quá hạn, hợp đồng ký lúc này sẽ chờ Kế toán duyệt.`,
     },
-    checkTitle: "Kiểm tra giá",
-    allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
     needsApproval: (count: number) => `${count} dòng cần duyệt giá`,
-    pending: "Chưa đủ dữ liệu",
-    noLines: "Chưa có dòng nào để kiểm tra.",
     verdict: {
       ok: "Đạt",
       needsApproval: "Cần duyệt",
@@ -97,12 +73,6 @@ export const QUOTE_FORM_LABELS = {
     noSku: "Chưa chọn sản phẩm",
     saveAndSend: "Lưu và gửi khách",
     saveAndSendForApproval: "Lưu và gửi duyệt giá",
-  },
-  /** Section titles of the form, in entry order (GIAO-DIEN §1.2). */
-  sections: {
-    delivery: "Giao hàng & hiệu lực",
-    fees: "Phí",
-    terms: "Điều khoản khác",
   },
   /** Totals under the lines table — a preview; the BE figures are final. */
   totals: {
@@ -129,6 +99,11 @@ export const QUOTE_FORM_LABELS = {
   },
   send: { to: "Gửi cho", validUntil: "Hiệu lực đến hết ngày" },
   convert: {
+    title: (quoteNumber: string) => `Tạo đơn từ ${quoteNumber}`,
+    description: "Đơn chưa giữ hàng; bước tiếp theo là lập hợp đồng.",
+    submit: "Tạo đơn",
+    goods: "Hàng hoá",
+    goodsCount: (products: number, cartons: string) => `${products} sản phẩm, ${cartons} thùng`,
     defaultAddress: "Địa chỉ mặc định của khách",
     shippingLabel: "Địa chỉ giao hàng",
     billingLabel: "Địa chỉ xuất hoá đơn",
@@ -172,24 +147,12 @@ export const QUOTE_FORM_LABELS = {
     tax: "Thuế",
     total: "Tổng",
     deliveryDate: "Ngày giao",
-    onSave: "Tính khi lưu",
+    onSave: "Số tiền từng đợt có sau khi lưu.",
   },
-  /** The fees card: plate fees and carton surcharges, grouped by SKU. */
+  /** The fees of a line, under its product. */
   fees: {
-    /** The fee table of the form: one group per SKU, its plate fee and its small-order surcharge. */
-    table: "Phí theo sản phẩm",
-    columns: {
-      item: "Khoản phí",
-      price: "Đơn giá",
-      quantity: "Số lượng",
-      vat: "VAT",
-      note: "Ghi chú",
-      amount: "Thành tiền",
-    },
-    cartons: (count: string) => `${count} thùng`,
     /** A carton surcharge is taxed at its goods line's rate (BE `CartonSurcharge`). */
     vatOfLine: "Theo hàng",
     plateHint: "0 = miễn phí",
-    plateNone: "Không có phí khuôn",
   },
 } as const;

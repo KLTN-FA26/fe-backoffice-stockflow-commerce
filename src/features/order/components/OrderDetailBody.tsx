@@ -1,26 +1,33 @@
 "use client";
 
-import { ORDER_DELIVERY_BATCH_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
+
+import { ORDER_DELIVERY_BATCH_PERMISSIONS } from "@/constants";
+
 import { DelayAlertsPanel } from "@/components/backoffice/DelayAlertsPanel";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { useCompletionHold } from "../completion-hold-queries";
+import { takesSupplement } from "../contract-amendment";
 import { returnsSlotProps, settlementSlotProps } from "../detail-slots";
-import { heldByLine } from "../flow-selectors";
+import { ORDER_DETAIL_TABS } from "../detail-tabs";
 import { allowedOrderActions, orderActionContextOf } from "../lifecycle";
 import { useDeliverySchedule } from "../queries";
-import { useSalesContract } from "../sales-contract-queries";
 import { isPastContract } from "../selectors";
 import { useOrderWaiting } from "../use-order-waiting";
-
+import {
+  ContractLegalNotice,
+  ContractOwnerNote,
+  ContractStartAction,
+} from "./contract/ContractStartAction";
+import { OrderSupplementAction } from "./contract/OrderSupplementAction";
+import { useContractWork } from "./contract/useContractWork";
 import { OrderActionCard } from "./OrderActionCard";
 import { OrderDetailTabs } from "./OrderDetailTabs";
-import { OrderHeaderMeta } from "./OrderHeaderMeta";
-import { OrderInfoCard } from "./OrderInfoCard";
-import { OrderLinesTable } from "./OrderLinesTable";
 import { OrderNextStepStrip } from "./OrderNextStepStrip";
-import { OrderTotals } from "./OrderTotals";
+import { OrderProgressHead } from "./OrderProgressHead";
+import { OrderSheet } from "./sheet/OrderSheet";
 import { useLineProduction } from "./useLineProduction";
 
 import type { PermissionCode } from "@/lib/auth";
@@ -28,9 +35,10 @@ import type { OrderDetailSlots } from "../detail-slots";
 import type { Order } from "../types";
 
 /**
- * Trang của một đơn đã tải xong (backoffice-erp-ui B10, GIAO-DIEN §4.2): đầu trang (mã đơn, trạng thái, khách, ngày đặt,
- * thao tác) → MỘT dải "Việc tiếp theo" → khung hồ sơ (vòng đời, tiền, đợt giao tới, chứng từ) → dòng hàng và tổng của đơn
- * → các tab, mở sẵn tab theo giai đoạn của đơn và người xem.
+ * Trang của một đơn đã tải xong (backoffice-erp-ui B10, B11c), in the quote's own order (owner 30/12/2026): number, status
+ * and the one main button → how far the order has come → the next step → the order as one paper, its total last → the
+ * tabs. An order without a contract has "Lập hợp đồng" as that main button; while the contract is being written the page
+ * shows the contract alone.
  */
 export function OrderDetailBody({
   order,
@@ -43,10 +51,8 @@ export function OrderDetailBody({
 }) {
   // Trước khi có hợp đồng ký, đơn chưa có việc kho / giao: không hiện các thẻ đó (giữ hoàn tất, giao một phần, vận đơn).
   const fulfilmentStage = isPastContract(order.status);
-  // Cùng query key với khối Hợp đồng — không gọi thêm
-  const canReadContract = can(SALES_CONTRACT_PERMISSIONS.read);
-  const contract = useSalesContract(order.orderId, canReadContract);
-  const liveContract = contract.data && contract.data.status !== "CANCELLED" ? contract.data : null;
+  const work = useContractWork(order, can);
+  const [, setTab] = useQueryState("tab", parseAsStringLiteral(ORDER_DETAIL_TABS));
   // WF-05 GH-2: cùng key với thẻ "Giữ hoàn tất" (không gọi thêm) — điều kiện tự hoàn tất của khối thanh toán
   const completionHold = useCompletionHold(order.orderId);
   // L9: thùng đã giữ theo dòng (cột "Đã giữ") và đợt giao tới — cùng key với lịch giao của tab Giao hàng.
@@ -60,54 +66,66 @@ export function OrderDetailBody({
   const canRelease = allowedOrderActions(order.status, can, orderActionContextOf(order)).some(
     (action) => action.code === "release",
   );
+  const startsContract = work.actions.includes("create");
   const { estimateSlot } = slots;
 
   return (
-    <div className="surface-soft surface-compact">
-      <ObjectHeader
-        name={order.orderNumber}
-        status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
-        meta={<OrderHeaderMeta order={order} />}
-        actions={
-          <OrderActionCard
+    <div className="surface-soft surface-compact content-max">
+      {!work.editing && (
+        <>
+          <ObjectHeader
+            name={order.orderNumber}
+            status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
+            actions={
+              <OrderActionCard
+                order={order}
+                can={can}
+                estimateSlot={estimateSlot}
+                flowSlot={slots.flowSlot}
+                lead={
+                  startsContract ? (
+                    <ContractStartAction work={work} onStart={() => void setTab("contract")} />
+                  ) : undefined
+                }
+                leadNote={
+                  startsContract ? <ContractOwnerNote order={order} work={work} /> : undefined
+                }
+                supplement={
+                  takesSupplement(order, can) ? (
+                    <OrderSupplementAction order={order} work={work} />
+                  ) : undefined
+                }
+              />
+            }
+          />
+          <OrderProgressHead order={order} can={can} />
+          <ContractLegalNotice order={order} work={work} />
+          <OrderNextStepStrip
             order={order}
             can={can}
+            canRelease={canRelease}
             estimateSlot={estimateSlot}
-            flowSlot={slots.flowSlot}
+            contract={work.contract}
+            contractLoading={work.query.isPending && work.canRead}
+            contractFailed={work.query.isError}
+            stepInHeader={startsContract}
+            waiting={waiting}
           />
-        }
-      />
-      <OrderNextStepStrip
-        order={order}
-        can={can}
-        canRelease={canRelease}
-        estimateSlot={estimateSlot}
-        contract={contract.data ?? null}
-        contractLoading={contract.isPending && canReadContract}
-        waiting={waiting}
-      />
-      <OrderInfoCard
-        order={order}
-        can={can}
-        schedule={schedule}
-        contractNumber={liveContract?.contractNumber ?? null}
-      />
-      {slots.assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
-
-      {/* Dữ liệu xem / thao tác nhiều nhất hiện thẳng: cờ trễ, tình trạng sản xuất, dòng hàng */}
-      <div className="mb-6 space-y-5">
-        {/* Cờ trễ của đơn (docs 17 §4.12 bước 49) — không chặn thao tác nào */}
-        <DelayAlertsPanel salesOrderId={order.orderId} />
-        {production.notice}
-        <OrderLinesTable
-          lines={order.lines}
-          currency={order.currency}
-          held={schedule.data ? heldByLine(schedule.data) : undefined}
-          hasShipments={order.shipments.length > 0}
-          renderProduction={production.renderCell}
-          totals={<OrderTotals order={order} />}
-        />
-      </div>
+          <div className="mb-6 space-y-5">
+            {/* Cờ trễ của đơn (docs 17 §4.12 bước 49) — không chặn thao tác nào */}
+            <DelayAlertsPanel salesOrderId={order.orderId} />
+            {production.notice}
+            <OrderSheet
+              order={order}
+              can={can}
+              schedule={schedule}
+              contractNumber={work.live?.contractNumber ?? null}
+              renderProduction={production.renderCell}
+            />
+            {slots.assistantSlot?.({ orderNumber: order.orderNumber, currency: order.currency })}
+          </div>
+        </>
+      )}
       <OrderDetailTabs
         order={order}
         can={can}
@@ -115,14 +133,15 @@ export function OrderDetailBody({
         fulfilmentStage={fulfilmentStage}
         batchFlowSlot={slots.batchFlowSlot}
         waiting={waiting}
+        work={work}
         settlement={slots.settlementSlot?.(
           settlementSlotProps(
             order,
-            liveContract,
+            work.live,
             completionHold.isSuccess ? completionHold.data !== null : null,
           ),
         )}
-        returns={slots.returnsSlot?.(returnsSlotProps(order, liveContract))}
+        returns={slots.returnsSlot?.(returnsSlotProps(order, work.live))}
       />
     </div>
   );

@@ -70,7 +70,7 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
   title: "Việc tiếp theo",
   contract: {
     waitingSignature: "Ký hợp đồng đã gửi",
-    companySignature: "Ký thay công ty",
+    companySignature: "Ký phía công ty",
     Draft: "Lập hợp đồng",
     /** Soát luồng VPS 03/12 lỗi 4: đơn nháp đã có hợp đồng nháp — việc còn lại là hoàn thiện rồi gửi khách. */
     drafted: "Hoàn thiện và gửi hợp đồng cho khách",
@@ -100,15 +100,11 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
     /** Không đọc được một trong ba việc trên: nói ra, vì "không có dòng nào" sẽ bị hiểu là không còn việc. */
     unread: "Không tải được yêu cầu huỷ, ca giao thất bại hoặc thẻ giao thiếu của đơn.",
   },
-  chooseWarehouse: {
-    doing: "Chọn kho xuất để giữ hàng cho đơn.",
-    waiting: "Chờ Điều phối chọn kho xuất.",
-  },
+  /** The strip puts who does it in front ("Điều phối: …"), so one sentence serves both who does it and who waits. */
+  chooseWarehouse: "Chọn kho xuất để giữ hàng cho đơn.",
   drawUp: {
-    doing: (seq: number | null, held: number | null, needed: number | null) =>
+    text: (seq: number | null, held: number | null, needed: number | null) =>
       `Lập đơn sản xuất cho ${scope(seq).toLocaleLowerCase("vi")}, đã giữ ${held ?? 0}/${needed ?? "?"} thùng.`,
-    waiting: (seq: number | null, held: number | null, needed: number | null) =>
-      `Chờ Điều phối lập đơn sản xuất. ${ORDER_RELEASE_READINESS_LABELS.stockNotHeld(seq, held, needed)}`,
     button: "Lập đơn sản xuất",
   },
   awaitingStock: (seq: number | null, held: number | null, needed: number | null) =>
@@ -118,7 +114,7 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
   release: {
     doing: (seq: number | null, cartons: number | null) =>
       `${scope(seq)} đủ hàng${cartons === null ? "" : ` (${cartons} thùng)`}, xuất kho được.`,
-    waiting: (seq: number | null) => `${scope(seq)} đủ hàng, chờ Kho xuất kho.`,
+    waiting: (seq: number | null) => `${scope(seq)} đủ hàng, chờ xuất kho.`,
   },
 } as const;
 
@@ -162,30 +158,6 @@ export const ORDER_RETURNS_TAB_EMPTY = {
   returns: "Chưa có yêu cầu trả hàng",
 } as const;
 
-/** Bảng dòng hàng của trang đơn (GIAO-DIEN §4.2). */
-export const ORDER_LINE_TABLE_LABELS = {
-  title: "Dòng hàng",
-  caption: "Dòng hàng của đơn",
-  sku: "SKU",
-  kind: "Loại",
-  cartons: "Thùng",
-  units: "Cái",
-  price: "Đơn giá",
-  perCarton: "/thùng",
-  perUnit: "/cái",
-  lineTotal: "Thành tiền",
-  held: "Đã giữ",
-  delivered: "Đã giao",
-  production: "Đơn SX",
-  noProduction: "Chưa có đơn sản xuất",
-  productionOrder: (code: string) => `Đơn sản xuất ${code}`,
-  received: (received: number, cartons: number) =>
-    `Nhập kho ${received.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
-  printed: "In theo thiết kế",
-  closed: (units: number) => `${units.toLocaleString("vi-VN")} cái không giao`,
-  empty: "—",
-} as const;
-
 /** Chip lọc của danh sách đơn cho hàng việc Sale "Đơn đã xác nhận, cần chọn kho xuất" (BE-API). */
 export const ORDER_LIST_FLOW_FILTER_LABELS = {
   warehouseChip: "Kho xuất",
@@ -201,7 +173,7 @@ export const RELEASABLE_BATCH_LABELS = {
   order: "Đơn",
   customer: "Khách hàng",
   batch: "Đợt",
-  window: "Cửa sổ giao",
+  window: "Hạn giao",
   warehouse: "Kho xuất",
   cartons: "Thùng",
   state: "Trạng thái",

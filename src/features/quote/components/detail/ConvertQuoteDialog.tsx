@@ -4,109 +4,45 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ADMIN_ROUTES, CUSTOMER_ADDRESS_PERMISSIONS } from "@/constants";
+import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+
 import { useCan } from "@/lib/auth/components/Can";
+import { formatMoney } from "@/lib/format/money";
+import { formatNumber } from "@/lib/format/number";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
+
+import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { quoteErrorMessage } from "@/features/quote/errors";
 import { useConvertQuote } from "@/features/quote/mutations";
+import { displayTotals } from "@/features/quote/selectors";
+
+import { CustomerName } from "@/components/backoffice/CustomerName";
+import { ConfirmFacts } from "@/components/shared/ConfirmDetails";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
-import { FormField } from "@/components/shared/FormField";
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
-import { FormSelect } from "@/components/shared/FormSelect";
-import { SelectItem, SelectTrigger, SelectValue } from "@/components/shared/combobox-select";
-import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Notice } from "@/components/shared/Notice";
 
+import { billingAddressOf, ConvertBillingAddress } from "./ConvertBillingAddress";
 import { ConvertShippingAddress } from "./ConvertShippingAddress";
 
-import type { CustomerAddressRef } from "@/lib/references/customer-lookup";
 import type { Quote } from "@/features/quote/types";
 
-/** A select item has no empty value: stands for "" = the default billing address (the BE takes it). */
-const DEFAULT_ADDRESS = "default";
+const C = QUOTE_FORM_LABELS.convert;
 
-/** Nhãn ngắn trong ô chọn: người nhận và nơi giao; địa chỉ đầy đủ viết ở dòng dưới ô (không bị cắt chữ). */
-function shortAddress(address: CustomerAddressRef): string {
-  return [
-    address.recipientName,
-    [address.wardName, address.provinceName].filter(Boolean).join(", "),
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
-/** The billing address the order will get: the picked one, else the default (or the only one) the BE takes. */
-function chosenAddress(
-  addresses: readonly CustomerAddressRef[],
-  value: string,
-): CustomerAddressRef | undefined {
-  if (value) return addresses.find((address) => address.addressId === value);
-  return (
-    addresses.find((address) => address.defaultAddress) ??
-    (addresses.length === 1 ? addresses[0] : undefined)
+/** What the order will hold, as the customer accepted it: how many products, how many cartons. */
+function goodsOf(quote: Quote): string {
+  const cartons = quote.lines.reduce(
+    (sum, line) => sum + (line.acceptedCartons ?? line.cartons ?? 0),
+    0,
   );
+  return C.goodsCount(quote.lines.length, formatNumber(cartons));
 }
 
 /**
- * Địa chỉ xuất hoá đơn của đơn (không đổi theo VC-8): "" = địa chỉ mặc định (BE tự lấy). Chỉ có một địa chỉ (hoặc chưa tải được sổ địa chỉ) thì không có gì
- * để chọn → hiện chữ, không hiện ô chọn (R6, S03-2).
+ * Making the order of an accepted quote: what it will hold, said once, label beside value; an address is a field only when
+ * there is one to choose (R6, S03-2). VC-8: the quote's delivery address is fixed; a quote without one needs a shipping
+ * address chosen by hand (no default).
  */
-function AddressField({
-  id,
-  label,
-  value,
-  onChange,
-  addresses,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  addresses: readonly CustomerAddressRef[];
-}) {
-  const fallback = addresses.find((address) => address.defaultAddress);
-  const chosen = chosenAddress(addresses, value);
-  if (addresses.length <= 1)
-    return (
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-ink-secondary text-xs font-medium">{label}</span>
-        <p className="text-ink-primary text-[0.8125rem]">
-          {chosen ? formatAddress(chosen) : QUOTE_FORM_LABELS.convert.defaultAddress}
-        </p>
-      </div>
-    );
-  return (
-    <FormField id={id} label={label} hint={chosen ? formatAddress(chosen) : undefined}>
-      <FormSelect
-        value={value || DEFAULT_ADDRESS}
-        onValueChange={(next) => onChange(next === DEFAULT_ADDRESS ? "" : next)}
-      >
-        <SelectTrigger
-          id={id}
-          aria-describedby={chosen ? `${id}-hint` : undefined}
-          className={FORM_SELECT_CLASS}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <TitledSelectContent title={label}>
-          <SelectItem value={DEFAULT_ADDRESS}>
-            {fallback
-              ? `Mặc định: ${shortAddress(fallback)}`
-              : QUOTE_FORM_LABELS.convert.defaultAddress}
-          </SelectItem>
-          {addresses
-            .filter((address) => !address.defaultAddress)
-            .map((address) => (
-              <SelectItem key={address.addressId} value={address.addressId}>
-                {shortAddress(address)}
-              </SelectItem>
-            ))}
-        </TitledSelectContent>
-      </FormSelect>
-    </FormField>
-  );
-}
-
 function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) {
   // UI-only — Backend phải re-check (`customer-addresses:READ` of CustomerAddressController).
   const canReadAddresses = useCan(CUSTOMER_ADDRESS_PERMISSIONS.read);
@@ -119,20 +55,22 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
   const ofType = (type: "SHIPPING" | "BILLING") =>
     (addresses.data ?? []).filter((address) => address.type === type);
   // One billing address not marked default: the BE would find no default to take, so send it by id.
-  const billingOnly = ofType("BILLING");
+  const billingAddresses = ofType("BILLING");
   const soleBillingId =
-    billingOnly.length === 1 && !billingOnly[0]?.defaultAddress
-      ? billingOnly[0]?.addressId
+    billingAddresses.length === 1 && !billingAddresses[0]?.defaultAddress
+      ? billingAddresses[0]?.addressId
       : undefined;
-  // VC-8: the quote's address is fixed; a quote without one needs a shipping address chosen by hand (no default).
+  const choosesBilling = billingAddresses.length > 1;
+  const billedTo = billingAddressOf(billingAddresses, billing);
   const fixed = quote.deliveryAddress;
   const canSubmit = !!fixed || shipping !== "";
+  const total = displayTotals(quote)?.total ?? null;
 
   return (
     <FormDialogBody
-      title={`Tạo đơn từ ${quote.quoteNumber}`}
-      description="Tạo đơn Nháp từ báo giá đã chấp nhận. Đơn chưa giữ hàng; bước tiếp theo là lập hợp đồng."
-      submitLabel="Tạo đơn"
+      title={C.title(quote.quoteNumber)}
+      description={C.description}
+      submitLabel={C.submit}
       canSubmit={canSubmit}
       isPending={convert.isPending}
       error={error}
@@ -158,25 +96,53 @@ function ConvertForm({ quote, onClose }: { quote: Quote; onClose: () => void }) 
         );
       }}
     >
-      <ConvertShippingAddress
-        fixed={fixed}
-        addresses={ofType("SHIPPING")}
-        canRead={canReadAddresses}
-        loading={canReadAddresses && addresses.isPending}
-        failed={addresses.isError}
-        value={shipping}
-        onChange={setShipping}
+      <ConfirmFacts
+        facts={[
+          [
+            D.customer.title,
+            <CustomerName
+              key="customer"
+              id={quote.customerId}
+              name={quote.customerName}
+              link={false}
+            />,
+          ],
+          [C.goods, goodsOf(quote)],
+          [
+            QUOTE_FORM_LABELS.totals.total,
+            total != null && (
+              <span className="text-sm font-semibold">{formatMoney(total, "VND")}</span>
+            ),
+          ],
+          [
+            C.shippingLabel,
+            fixed && (
+              <>
+                {formatDeliveryAddress(fixed)}
+                <span className="text-ink-secondary block text-xs">{C.fixedNote}</span>
+              </>
+            ),
+          ],
+          [
+            C.billingLabel,
+            !choosesBilling && (billedTo ? formatAddress(billedTo) : C.defaultAddress),
+          ],
+        ]}
       />
-      {addresses.isError && (
-        <Notice tone="warning">{QUOTE_FORM_LABELS.convert.billingFallback}</Notice>
+      {!fixed && (
+        <ConvertShippingAddress
+          addresses={ofType("SHIPPING")}
+          canRead={canReadAddresses}
+          loading={canReadAddresses && addresses.isPending}
+          failed={addresses.isError}
+          value={shipping}
+          onChange={setShipping}
+        />
       )}
-      <AddressField
-        id="convert-billing"
-        label={QUOTE_FORM_LABELS.convert.billingLabel}
-        value={billing}
-        onChange={setBilling}
-        addresses={billingOnly}
-      />
+      {addresses.isError && <Notice tone="warning">{C.billingFallback}</Notice>}
+      {choosesBilling && (
+        <ConvertBillingAddress value={billing} onChange={setBilling} addresses={billingAddresses} />
+      )}
     </FormDialogBody>
   );
 }

@@ -14,9 +14,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { supplementOfRevision } from "../../revision-cause";
 import { getContractEsignLink } from "../../sales-contract-esign-api";
-import { contractEsignError, useContractRevisions } from "../../sales-contract-esign-queries";
+import { contractEsignError } from "../../sales-contract-esign-queries";
 
 import { HistoryGroup, HistoryRow } from "./HistoryList";
+
+import type { useContractRevisions } from "../../sales-contract-esign-queries";
 
 const H = ORDER_CONTRACT_LABELS.history;
 
@@ -24,8 +26,14 @@ const H = ORDER_CONTRACT_LABELS.history;
  * Nhóm "Phiên bản đã gửi" trong mục Lịch sử hợp đồng: mỗi lần gửi một dòng (phiên bản, người gửi, lúc gửi, lý do sửa) và
  * nút "Tải" căn phải. BE chưa có ký số (`null`) → không hiện nhóm.
  */
-export function ContractRevisions({ orderId }: { orderId: string }) {
-  const query = useContractRevisions(orderId);
+export function ContractRevisions({
+  orderId,
+  query,
+}: {
+  orderId: string;
+  /** Asked for by the section that decides whether to draw this group (`ContractHistorySection`). */
+  query: ReturnType<typeof useContractRevisions>;
+}) {
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<number[]>([]);

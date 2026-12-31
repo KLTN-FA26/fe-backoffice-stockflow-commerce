@@ -2,24 +2,27 @@
 
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
-import { formatMoney } from "@/lib/format/money";
+
+import { DocumentSheet } from "@/components/shared/DocumentSheet";
 import { CollapsibleRow } from "@/components/shared/MoreToggle";
 
 import { useOrderInstallmentsSummary } from "../../queries";
 import { isPastContract } from "../../selectors";
 
-import { ContractScheduleTables } from "./ContractScheduleTables";
+import { ContractPaymentTable } from "./ContractPaymentTable";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { SalesContract } from "../../sales-contract-schemas";
 import type { Order } from "../../types";
 
 /**
- * The payment plan written in the contract, shown only as far as the installments below do not already tell it: in full
- * while there are none to read, closed once they have moved away from what was signed (a short delivery split one, an
- * amendment changed one), not at all while they match line by line.
+ * Where the payment plan of the contract is read, as far as the installments of the order do not already tell it:
+ * - `contract`: on the contract's own sheet, while there are no installments to read;
+ * - `moved`: folded away above the installments, once they have moved from what was signed (a short delivery split one, an
+ *   amendment changed one);
+ * - `null`: nowhere, they still match line by line (or are being loaded).
  */
-export function ContractPaymentPlan({
+export function usePaymentPlanPlace({
   contract,
   order,
   can,
@@ -27,26 +30,28 @@ export function ContractPaymentPlan({
   contract: SalesContract;
   order: Order;
   can: (code: PermissionCode) => boolean;
-}) {
+}): "contract" | "moved" | null {
   const readsInstallments =
     isPastContract(order.status) && can(PAYMENT_INSTALLMENT_PERMISSIONS.read);
   const installments = useOrderInstallmentsSummary(order.orderId, { enabled: readsInstallments });
   const rows = installments.data?.installments;
-  const plan = (
-    <ContractScheduleTables
-      contract={contract}
-      section="payment"
-      money={(amount) => formatMoney(amount, contract.totals.currency)}
-    />
-  );
-  if (!readsInstallments || installments.isError || rows?.length === 0) return plan;
+  if (!readsInstallments || installments.isError || rows?.length === 0) return "contract";
   const changed =
     !!rows &&
     contract.paymentPlan.some(
       (line) => !rows.some((row) => row.seq === line.seq && row.amount === line.amount),
     );
-  if (!changed) return null;
+  return changed ? "moved" : null;
+}
+
+/** The plan as it was signed, one press away from the installments that have since moved. */
+export function SignedPaymentPlan({ contract }: { contract: SalesContract }) {
+  const title = ORDER_CONTRACT_LABELS.schedule.signedPayment;
   return (
-    <CollapsibleRow title={ORDER_CONTRACT_LABELS.schedule.signedPayment}>{plan}</CollapsibleRow>
+    <CollapsibleRow title={title}>
+      <DocumentSheet label={title}>
+        <ContractPaymentTable contract={contract} />
+      </DocumentSheet>
+    </CollapsibleRow>
   );
 }

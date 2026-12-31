@@ -1,3 +1,5 @@
+import { isExpired } from "@/features/quote/selectors";
+
 import type { PriceCheckLine, PriceReview, Quote } from "@/features/quote/types";
 
 export interface PriceReviewView {
@@ -45,6 +47,19 @@ export function priceReviewView(quote: Quote): PriceReviewView | null {
     lines,
     willNeedApproval: quote.priceCheck.needsApproval,
   };
+}
+
+/**
+ * Whether the page's one strip speaks of this revision's price review: it waits, it sent the quote to a customer who has not
+ * answered yet, or it is why the draft is back in Sales' hands. Once the customer has answered or the quote has ended the
+ * strip says that, and the approval, with its note, is read with its figures ("Giá đã duyệt").
+ */
+export function reviewOnStrip(quote: Quote): boolean {
+  const review = quote.priceReview;
+  if (!review || review.revision !== quote.revision) return false;
+  if (review.outcome === "PENDING") return quote.priceReviewPending;
+  if (quote.status === "DRAFT") return true;
+  return review.outcome === "APPROVED" && quote.status === "SENT" && !isExpired(quote.validUntil);
 }
 
 /** A waiting review past its `dueAt` (the Sales Manager should have answered). */

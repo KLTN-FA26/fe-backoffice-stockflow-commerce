@@ -43,8 +43,8 @@ function EvidenceMessageLine({ change }: { change: DeliveryWindowChange }) {
 export function WindowChangeHistory({ changes }: { changes: readonly DeliveryWindowChange[] }) {
   if (changes.length === 0) return null;
   return (
-    <div className="mt-2">
-      <p className="text-ink-tertiary text-xs font-medium">{L.history}</p>
+    <div className="bg-bg-subtle rounded-(--r-sm) px-3 py-2">
+      <p className="text-ink-secondary text-xs font-medium">{L.history}</p>
       <ol className="mt-1 space-y-1.5">
         {changes.map((change) => (
           <li key={change.id} className="text-ink-secondary text-xs">

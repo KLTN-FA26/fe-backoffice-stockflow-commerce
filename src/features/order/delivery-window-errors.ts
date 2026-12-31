@@ -22,7 +22,7 @@ export const WINDOW_CHANGE_STALE_CODES: readonly string[] = [
   "NOT_FOUND",
 ];
 
-const VERB = "dời cửa sổ giao";
+const VERB = "dời hạn giao";
 
 export function windowChangeErrorView(error: ApiError): OrderErrorView {
   const title = L.failedTitle;

@@ -39,7 +39,7 @@ export const ORDER_PROGRESS_LABELS = {
   columns: {
     customer: "Khách hàng",
     order: "Đơn bán",
-    batch: "Đợt & cửa sổ giao",
+    batch: "Đợt & hạn giao",
     batchState: "Trạng thái đợt",
     warehouse: "Kho xuất",
     lines: "SKU · thùng đã giữ / cần",
@@ -50,7 +50,7 @@ export const ORDER_PROGRESS_LABELS = {
     actions: "Thao tác",
   },
   batch: (seq: number) => `Đợt ${seq}`,
-  windowUnknown: "Chưa có cửa sổ giao",
+  windowUnknown: "Chưa có hạn giao",
   late: "Trễ",
   noWarehouse: "Chưa chọn kho xuất",
   lineHeld: (sku: string, held: number, cartons: number) =>

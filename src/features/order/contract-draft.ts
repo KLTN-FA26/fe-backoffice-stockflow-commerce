@@ -6,7 +6,6 @@
  */
 
 import type { ContractFormValues } from "./sales-contract-form";
-import type { CartonGap } from "./sales-contract-rules";
 
 export type ContractDraftSection = "schedule" | "payment" | "terms" | "signers";
 
@@ -35,15 +34,10 @@ export interface PlanCoverage {
   diff: number;
 }
 
-/** "Lịch thanh toán mới đủ 80%, còn thiếu 20% (… đ)" — null khi đã khớp hoặc tổng đơn là 0. */
+/** "Còn thiếu 20%", "Vượt 5%" dưới lịch thanh toán — null khi đã khớp hoặc tổng đơn là 0. */
 export function planCoverage(sum: number, totalWithTax: number): PlanCoverage | null {
   if (totalWithTax <= 0 || sum === totalWithTax) return null;
   return { percent: Math.round((sum / totalWithTax) * 1000) / 10, diff: sum - totalWithTax };
-}
-
-/** Dòng đơn mà các đợt chưa chia đủ (hoặc chia dư) số thùng. */
-export function cartonMismatches(gaps: readonly CartonGap[]): CartonGap[] {
-  return gaps.filter((gap) => gap.diff !== 0);
 }
 
 /** Phần soạn chứa ô `path` của form (đường dẫn RHF, đã đổi từ BE qua `contractFieldPath`). */
@@ -57,18 +51,7 @@ export function sectionOfPath(path: string): ContractDraftSection {
 /** id DOM của một phần soạn — đích cuộn khi ô không nhận focus (lỗi cả danh sách, ô lạ). */
 export const draftSectionId = (section: ContractDraftSection) => `contract-draft-${section}`;
 
-/** Ô của phần Điều khoản / Người ký — để biết phần đó còn là giá trị điền sẵn (chưa ai sửa). */
-export const TERM_FIELDS = [
-  "specialTerms",
-  "penaltyPercent",
-  "quantityTolerancePercent",
-  "warrantyMonths",
-  // P7 (hợp đồng API P7 §D): hạn chọn hướng giao thiếu, điều khoản giao thất bại
-  "shortfallChoiceDays",
-  "failedDeliveryFeeClause",
-  "freeSampleRounds",
-  "returnWindowDays",
-] as const;
+/** Ô của phần Người ký. */
 export const SIGNER_FIELDS = [
   "sellerSignerName",
   "sellerSignerTitle",

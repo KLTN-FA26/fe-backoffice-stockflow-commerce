@@ -26,19 +26,21 @@ export const DELIVERY_SCHEDULE_LABELS = {
   failed: "Không tải được lịch giao của đơn.",
   contract: (contractNumber: string) => `Hợp đồng ${contractNumber}`,
   batch: (seq: number) => `Đợt ${seq}`,
-  window: "Cửa sổ giao",
+  batchHeader: "Đợt giao",
+  actionsHeader: "Thao tác",
+  window: "Hạn giao",
   contractWindow: (range: string) => `Theo hợp đồng: ${range}`,
   moved: "Đã dời",
   late: "Trễ",
   lateHint: "Quá hạn giao",
-  released: (when: string) => `Đã có lệnh xuất kho ${when}`,
+  released: (when: string) => `Lệnh xuất kho ${when}`,
   notReleased: "Chưa có lệnh xuất kho",
   cartonsHeader: "Thùng theo SKU",
   cartons: (held: number, total: number) =>
     `${held.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng đã giữ`,
   noLines: "Đợt không có dòng hàng.",
   lockedHint: "Không dời được",
-  history: "Lịch sử dời cửa sổ",
+  history: "Lịch sử dời hạn giao",
   historyEntry: (oldRange: string, newRange: string) => `${oldRange} → ${newRange}`,
   /** Bằng chứng là tin nhắn chat của khách: nêu nội dung và giờ gửi, không bao giờ hiện mã tin nhắn. */
   evidenceMessage: (when: string) => `Tin nhắn chat của khách lúc ${when}`,
@@ -51,21 +53,21 @@ export const DELIVERY_SCHEDULE_LABELS = {
   evidenceFile: (name: string) => `Tệp: ${name}`,
   changedAt: (when: string) => `lúc ${when}`,
   changedBy: (name: string) => `bởi ${name}`,
-  /** Ghi chú cuối panel — vì sao người không có quyền sửa hợp đồng không thấy nút "Dời cửa sổ giao". */
-  readOnly: "Chỉ Sale dời được",
+  /** Ghi chú cuối panel — vì sao người không có quyền sửa hợp đồng không thấy nút "Dời hạn giao". */
+  readOnly: "Chỉ Sale dời được hạn giao",
 } as const;
 
 export const WINDOW_CHANGE_LABELS = {
-  button: "Dời cửa sổ giao",
-  title: "Dời cửa sổ giao",
+  button: "Dời hạn giao",
+  title: "Dời hạn giao",
   description: (seq: number, orderNumber: string) => `Đợt ${seq} · đơn ${orderNumber}`,
-  submit: "Dời cửa sổ giao",
-  success: "Đã dời cửa sổ giao",
-  failedTitle: "Không dời được cửa sổ giao",
+  submit: "Dời hạn giao",
+  success: "Đã dời hạn giao",
+  failedTitle: "Không dời được hạn giao",
   startLabel: "Từ ngày",
   endLabel: "Đến ngày",
   /** Kế hoạch 2 §B (04/12): một ngày X — giao lúc nào cũng được, quá X là trễ; gửi BE windowStart = windowEnd = X. */
-  deadlineLabel: "Giao chậm nhất",
+  deadlineLabel: "Hạn giao mới",
   reasonLabel: "Lý do",
   reasonPlaceholder: "Chọn lý do",
   noteLabel: "Ghi chú",
@@ -124,10 +126,10 @@ export const WINDOW_CHANGE_LABELS = {
     unknown: "Không tải lên được tệp. Chọn lại tệp để thử lại.",
   },
   /** Lỗi kiểm ở FE trước khi gửi — cùng điều kiện BE kiểm (BR-28). */
-  startRequired: "Chọn ngày giao chậm nhất",
-  endRequired: "Chọn ngày kết thúc cửa sổ mới",
+  startRequired: "Chọn hạn giao mới",
+  endRequired: "Chọn hạn giao mới",
   endBeforeStart: "Ngày kết thúc không được trước ngày bắt đầu",
-  startInPast: "Ngày giao chậm nhất không được ở quá khứ",
+  startInPast: "Hạn giao không được ở quá khứ",
   reasonRequired: "Chọn mã lý do",
   noteRequired: "Ghi chú là bắt buộc",
   noteTooLong: "Ghi chú tối đa 1000 ký tự",
@@ -138,8 +140,7 @@ export const WINDOW_CHANGE_LABELS = {
   orderViolation: (seq: number) => `Đợt ${seq} có hạn sớm hơn đợt trước.`,
   previousWindowHint: (range: string) => `Hạn giao hiện hành: ${range}`,
   /** Lý do BE từ chối — câu Việt + mã quy tắc. */
-  locked:
-    "Đợt này đã có thùng bàn giao nên cửa sổ giao không dời được nữa. Dữ liệu đã được tải lại.",
+  locked: "Đợt này đã có thùng bàn giao nên hạn giao không dời được nữa. Dữ liệu đã được tải lại.",
   lockedRule: "BR-28",
   batchNotFound: "Đợt giao không còn thuộc đơn này. Dữ liệu đã được tải lại.",
   orderClosed:
@@ -148,6 +149,6 @@ export const WINDOW_CHANGE_LABELS = {
   evidenceTypeMismatch: "Nội dung tệp bằng chứng không đúng loại tệp đã chọn. Chọn lại tệp.",
   /** 400 VALIDATION_FAILED: BE dùng một mã cho mọi điều kiện — liệt kê để người dùng tự kiểm. */
   validation:
-    "Kiểm tra lại: cửa sổ mới không bắt đầu ở quá khứ và không trước đợt đứng trước (cần thì dời cả các đợt sau); ghi chú bắt buộc; bằng chứng là một tệp đã tải lên đầy đủ hoặc tin nhắn do chính khách gửi trong chat của khách (đơn này hoặc chưa gắn đơn), chỉ chọn một.",
+    "Kiểm tra lại: hạn mới không ở quá khứ và không trước đợt đứng trước (cần thì dời cả các đợt sau); ghi chú bắt buộc; bằng chứng là một tệp đã tải lên đầy đủ hoặc tin nhắn do chính khách gửi trong chat của khách (đơn này hoặc chưa gắn đơn), chỉ chọn một.",
   validationRule: "BR-28",
 } as const;

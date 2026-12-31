@@ -8,6 +8,7 @@ import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { formatDate } from "@/lib/format/date";
+import { textIncludes } from "@/lib/text-match";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { InstallmentStatus } from "@/components/backoffice/InstallmentStatus";
 import { CELL } from "@/components/shared/column-helpers";
@@ -20,6 +21,7 @@ import {
   daysOverdue,
   deliveryBatchLabel,
   installmentMilestoneLabel,
+  installmentName,
 } from "../selectors";
 
 import { CodeLink, DateCell, HandoverGateBadge, InstallmentLabel, MoneyCell } from "./primitives";
@@ -192,8 +194,12 @@ export function buildInstallmentColumns(
           </Link>
         );
         const percent = contractLineOf?.(row)?.percent;
+        const milestone = installmentMilestoneLabel(row);
         const parts = [
-          omit.includes("milestone") ? installmentMilestoneLabel(row) : null,
+          // "Trước khi giao đợt 1" already says when: its milestone under it would say it twice
+          omit.includes("milestone") && !textIncludes(installmentName(row.name), milestone)
+            ? milestone
+            : null,
           percent != null ? `${percent}%` : null,
           omit.includes("batch") && row.deliveryBatchSeq != null ? deliveryBatchLabel(row) : null,
         ].filter((part): part is string => part !== null);
@@ -234,7 +240,7 @@ export function buildInstallmentColumns(
       header: C.amount,
       sortable: true,
       align: "right",
-      cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
+      cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} plain={oneOrder} />,
     },
     {
       key: "reduced",
@@ -243,7 +249,7 @@ export function buildInstallmentColumns(
       // P8 (docs 15 BR-37, BR-16): bớt phần giao thiếu / đóng phần còn lại trừ thẳng vào đợt — 0 thì để trống cho dễ đọc
       cell: (row) =>
         row.reducedAmount > 0 ? (
-          <MoneyCell amount={row.reducedAmount} currency={row.currency} />
+          <MoneyCell amount={row.reducedAmount} currency={row.currency} plain={oneOrder} />
         ) : (
           <span className="text-ink-tertiary">—</span>
         ),
@@ -252,13 +258,15 @@ export function buildInstallmentColumns(
       key: "paid",
       header: C.paid,
       align: "right",
-      cell: (row) => <MoneyCell amount={row.paidAmount} currency={row.currency} />,
+      cell: (row) => <MoneyCell amount={row.paidAmount} currency={row.currency} plain={oneOrder} />,
     },
     {
       key: "outstanding",
       header: C.outstanding,
       align: "right",
-      cell: (row) => <MoneyCell amount={row.outstanding} currency={row.currency} />,
+      cell: (row) => (
+        <MoneyCell amount={row.outstanding} currency={row.currency} plain={oneOrder} />
+      ),
     },
     {
       key: "order",

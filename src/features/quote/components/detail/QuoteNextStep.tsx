@@ -18,6 +18,16 @@ export function draftNeedsPriceApproval(quote: Quote): boolean {
   );
 }
 
+/** A priced draft with nothing left to settle: its one next step is the send button itself. */
+export function readyToSend(quote: Quote): boolean {
+  return (
+    quote.status === "DRAFT" &&
+    !quote.priceReviewPending &&
+    !!quote.priced &&
+    !draftNeedsPriceApproval(quote)
+  );
+}
+
 /** Một dòng "việc tiếp theo" theo trạng thái (BO-UX-19): ai đang chờ ai, đến khi nào. */
 export function quoteNextStep(quote: Quote): string {
   const expired = quote.status === "SENT" && isExpired(quote.validUntil);

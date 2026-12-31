@@ -32,9 +32,14 @@ function refocusAfterAMinute() {
 }
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
-const SAVED_TERMS = "Điều khoản do người khác vừa lưu.";
 const opened = { ...DEAL_DRAFT, fees: QUOTE_ACCEPTED.fees, version: 2 };
-const newer = { ...opened, terms: SAVED_TERMS, version: 3 };
+/** The same draft at the price someone else has just saved. */
+const newer = {
+  ...opened,
+  lines: [{ ...DEAL_DRAFT.lines[0], cartonPrice: 1_300_000 }],
+  version: 3,
+};
+const priceBox = { name: "Giá / thùng dòng 1" };
 
 function renderEdit(current: () => unknown, put: Record<string, () => unknown> = {}) {
   const api = mockApi("SALES_STAFF", {
@@ -53,14 +58,14 @@ describe("WF-02 N2 — form báo giá cũ không ghi đè bản mới", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     let current: unknown = opened;
     const api = renderEdit(() => current);
-    const terms = await screen.findByRole("textbox", { name: /^Điều khoản/ });
-    await userEvent.clear(terms);
-    await userEvent.type(terms, "Điều khoản của tôi");
+    const price = await screen.findByRole("textbox", priceBox);
+    await userEvent.clear(price);
+    await userEvent.type(price, "1200000");
     current = newer;
     refocusAfterAMinute();
     expect(await screen.findByText(/vừa được người khác lưu/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu báo giá" })).toBeDisabled();
-    expect(screen.getByRole("textbox", { name: /^Điều khoản/ })).toHaveValue("Điều khoản của tôi");
+    expect(screen.getByRole("textbox", priceBox)).toHaveValue("1.200.000");
     expect(api.put).not.toHaveBeenCalled();
   });
 
@@ -68,11 +73,11 @@ describe("WF-02 N2 — form báo giá cũ không ghi đè bản mới", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     let current: unknown = opened;
     const api = renderEdit(() => current, { [detailUrl]: () => newer });
-    await screen.findByRole("textbox", { name: /^Điều khoản/ });
+    await screen.findByRole("textbox", priceBox);
     current = newer;
     refocusAfterAMinute();
     await userEvent.click(await screen.findByRole("button", { name: "Tải lại theo bản mới" }));
-    expect(screen.getByRole("textbox", { name: /^Điều khoản/ })).toHaveValue(SAVED_TERMS);
+    expect(screen.getByRole("textbox", priceBox)).toHaveValue("1.300.000");
     expect(screen.queryByText(/vừa được người khác lưu/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
@@ -87,7 +92,7 @@ describe("WF-02 N2 — form báo giá cũ không ghi đè bản mới", () => {
         throw apiError(409, "OPTIMISTIC_LOCK");
       },
     });
-    await screen.findByRole("textbox", { name: /^Điều khoản/ });
+    await screen.findByRole("textbox", priceBox);
     await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     expect(await screen.findByText(/vừa được người khác sửa/)).toBeInTheDocument();
     expect(await screen.findByText(/vừa được người khác lưu/)).toBeInTheDocument();
@@ -109,7 +114,7 @@ describe("WF-02 mục 24 / N8 — QUOTE_BELOW_MOQ", () => {
         });
       },
     });
-    await screen.findByRole("textbox", { name: /^Điều khoản/ });
+    await screen.findByRole("textbox", priceBox);
     await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     const alert = await screen.findByText(message);
     expect(alert.closest('[role="alert"]')).not.toBeNull();

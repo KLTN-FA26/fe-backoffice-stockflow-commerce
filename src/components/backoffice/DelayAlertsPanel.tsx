@@ -1,7 +1,5 @@
 "use client";
 
-import { AlarmClock } from "lucide-react";
-
 import {
   ADMIN_ROUTES,
   DELAY_ALERT_DESCRIPTIONS,
@@ -14,9 +12,7 @@ import {
 import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { useOpenDelayAlerts } from "@/lib/references/delay-alerts";
-import { Alert } from "@/components/shared/Alert";
-import { ToneDot } from "@/components/shared/column-helpers";
-import { DETAIL_CARD_CLASS, DetailCardTitle } from "@/components/shared/DetailSection";
+import { NoticeStrip } from "@/components/shared/NoticeStrip";
 import { Button } from "@/components/ui/button";
 
 import { DELAY_ALERT_TONE } from "./DelayFlags";
@@ -75,7 +71,7 @@ export function DelayAlertsPanel({
   // Refetch nền lỗi mà đã có cờ → giữ danh sách cũ, chỉ báo lỗi khi chưa tải được lần nào
   if (query.isError && query.data === undefined)
     return (
-      <Alert tone="warning">
+      <NoticeStrip tone="warning">
         {L.loadFailed}{" "}
         <Button
           variant="link"
@@ -85,33 +81,33 @@ export function DelayAlertsPanel({
         >
           {UI_LABELS.common.retry}
         </Button>
-      </Alert>
+      </NoticeStrip>
     );
-  if (alerts.length === 0) return null;
+  const [worst] = alerts;
+  if (!worst) return null;
   return (
-    <section className={DETAIL_CARD_CLASS} aria-label={L.orderTitle}>
-      {/* How the alerts open and close is a tooltip on the title, each alert's meaning one on its name */}
-      <DetailCardTitle icon={AlarmClock}>
-        <span title={L.orderDescription}>{L.orderTitle}</span>
-      </DetailCardTitle>
-      <ul className="divide-y divide-(--table-line)">
-        {alerts.map((alert) => (
-          <li key={alert.id} className="py-2 text-[0.8125rem]">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span title={DELAY_ALERT_DESCRIPTIONS[alert.type]}>
-                <ToneDot
-                  tone={DELAY_ALERT_TONE[alert.type]}
-                  label={DELAY_ALERT_LABELS[alert.type]}
-                />
-              </span>
-              <Subject alert={alert} />
-              <span className="text-ink-tertiary ml-auto text-xs tabular-nums">
-                {L.since(formatDateTime(alert.openedAt))}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
+    <section aria-label={L.orderTitle}>
+      <NoticeStrip tone={DELAY_ALERT_TONE[worst.type]}>
+        <div className="flex gap-x-1.5">
+          {/* How the alerts open and close is a tooltip on the lead, each alert's meaning one on its name */}
+          <span className="shrink-0 font-semibold" title={L.orderDescription}>
+            {L.orderLead}
+          </span>
+          <ul className="min-w-0 space-y-1">
+            {alerts.map((alert) => (
+              <li key={alert.id} className="flex flex-wrap gap-x-2.5">
+                <span title={DELAY_ALERT_DESCRIPTIONS[alert.type]}>
+                  {DELAY_ALERT_LABELS[alert.type]}
+                </span>
+                <Subject alert={alert} />
+                <span className="text-ink-secondary tabular-nums">
+                  {L.since(formatDateTime(alert.openedAt))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </NoticeStrip>
     </section>
   );
 }

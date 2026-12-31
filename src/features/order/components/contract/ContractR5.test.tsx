@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/error";
 
 import {
   CONTRACT_ORDER_ID,
+  contractCancelled,
   contractDraft,
   contractDraftOverdue,
   contractOrderDto,
@@ -24,7 +25,7 @@ import { toOrder } from "../../api";
 import { dueRuleText } from "../../sales-contract-rules";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -49,7 +50,7 @@ function renderSection(
 ) {
   const get = mockOrderApiGet(permissions, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => permissions.includes(code);
-  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
   return { get };
 }
 
@@ -75,24 +76,19 @@ describe("dueRuleText", () => {
 });
 
 describe("Contract editor — round 5", () => {
-  it("B3 / BO-UX-26 / S06-2: each installment is a card with visible field labels and a due rule", async () => {
+  it("B3 / BO-UX-26 / S06-2: one table, a row per installment under named columns; each days box is read with its due rule", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
-    // One card per installment, no table to scroll sideways.
     const plan = screen.getByRole("group", { name: "Lịch thanh toán" });
-    expect(within(plan).queryByRole("table")).toBeNull();
-    const cards = within(plan).getAllByRole("listitem");
-    expect(cards).toHaveLength(contractDraft.paymentPlan.length);
-    for (const label of ["Tên đợt", "Mốc", "Giá trị", "Hạn (ngày)", "Gắn đợt giao"])
-      expect(within(cards[0] as HTMLElement).getByText(label)).toBeVisible();
-    expect(screen.getByText("Sau ký · 3 ngày")).toBeInTheDocument();
-    expect(screen.getByText("Trước xuất · đợt 1")).toBeInTheDocument();
-    expect(screen.getByText("Sau giao · đợt 2 · 30 ngày")).toBeInTheDocument();
-    // The days field points at its rule.
-    expect(screen.getByLabelText("Đợt 1 — số ngày")).toHaveAttribute(
-      "aria-describedby",
-      "plan-0-days-hint",
+    const table = within(plan).getByRole("table");
+    for (const name of ["Tên đợt", "Mốc", "Hạn (ngày)", "Gắn đợt giao", "Tính theo", "Số tiền"])
+      expect(within(table).getByRole("columnheader", { name })).toBeVisible();
+    expect(within(table).getAllByRole("textbox", { name: /— tên$/ })).toHaveLength(
+      contractDraft.paymentPlan.length,
     );
+    const rules = ["Sau ký · 3 ngày", "Trước xuất · đợt 1", "Sau giao · đợt 2 · 30 ngày"];
+    for (const [index, rule] of rules.entries())
+      expect(screen.getByLabelText(`Đợt ${index + 1} — số ngày`)).toHaveAccessibleDescription(rule);
   });
 
   it("BO-UX-26: an error is tied to its field (aria-invalid + aria-describedby)", async () => {
@@ -172,14 +168,13 @@ describe("Contract editor — round 5", () => {
     expect(await screen.findByText("2 lần")).toBeInTheDocument();
     await userEvent.click(await contractAction("Sửa"));
     for (const [label, unit] of [
-      [/Số lần in mẫu miễn phí/, "lần"],
+      [/In mẫu miễn phí/, "lần"],
       [/Thời hạn khiếu nại/, "ngày"],
     ] as const) {
       const box = screen.getByLabelText(label);
       expect(box).toHaveValue(unit === "lần" ? "2" : "7");
-      const field = box.closest("div")?.parentElement as HTMLElement;
-      expect(field).toHaveTextContent("*");
-      expect(within(field).getByText(unit)).toBeInTheDocument();
+      expect(screen.getByText(label)).toHaveTextContent("*");
+      expect(within(box.parentElement as HTMLElement).getByText(unit)).toBeInTheDocument();
     }
   });
 
@@ -190,20 +185,17 @@ describe("Contract editor — round 5", () => {
     expect(screen.getByLabelText("Đợt 1 — giá trị")).toHaveValue("30");
   });
 
-  it("B1 / BO-UX-29: delivery windows are date pickers; each line shows the ordered cartons", async () => {
+  it("B1 / BO-UX-29: delivery windows are date pickers; each box is read with the cartons ordered of its line", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
-    const start = screen.getByLabelText("Đợt 1 giao chậm nhất");
+    const start = screen.getByLabelText("Hạn giao đợt 1");
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    for (const id of ["batch-0-line-0-hint", "batch-1-line-0-hint"]) {
-      expect(document.getElementById(id)).toHaveTextContent("/ 60 thùng");
-    }
-    expect(screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveAttribute(
-      "aria-describedby",
-      "batch-0-line-0-hint",
-    );
+    for (const batch of [1, 2])
+      expect(
+        screen.getByLabelText(`Đợt ${batch} — LY-GIAY-DEMO-12OZ-XANH (thùng)`),
+      ).toHaveAccessibleDescription("60 thùng");
   });
 
   it("BO-UX-5: 'Bỏ thay đổi' asks before throwing away edits", async () => {
@@ -256,7 +248,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     const panel = screen.getByRole("region", { name: /Còn thiếu để gửi/ });
     expect(within(panel).getByText("Khách đang xin gộp hàng")).toBeVisible();
     // The FE's own hint is not shown beside the BE's answer.
-    expect(screen.queryByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeNull();
+    expect(screen.queryByText("Còn thiếu: hạn giao đợt 1.")).toBeNull();
   });
 
   it("kế hoạch 2: a reason tied to a field opens the editor and puts the cursor in that field", async () => {
@@ -265,7 +257,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Đợt 1: chưa có hạn giao" }));
-    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    const field = await screen.findByLabelText("Hạn giao đợt 1");
     await waitFor(() => expect(field).toHaveFocus());
     // The same answer marks the field and counts it on its section card.
     expect(field).toHaveAttribute("aria-invalid", "true");
@@ -282,7 +274,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     });
     expect(await screen.findByText("Chưa kiểm được")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
-    expect(screen.getByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeInTheDocument();
+    expect(screen.getByText("Còn thiếu: hạn giao đợt 1.")).toBeInTheDocument();
   });
 
   it("kế hoạch 2: a past window (WINDOW_PAST) locks Gửi and the credit warning cannot bypass it", async () => {
@@ -319,8 +311,10 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
 
   it("every window known and the BE says ready: nothing blocks", async () => {
     renderSection(() => contractDraft);
-    expect(await screen.findByText(/Đủ điều kiện gửi/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
+    // The enabled button says it: no strip repeats it on the contract as read.
+    const send = await screen.findByRole("button", { name: "Gửi hợp đồng" });
+    await waitFor(() => expect(send).toBeEnabled());
+    expect(screen.queryByText(/Đủ điều kiện gửi/)).toBeNull();
     expect(screen.queryByText(/^Còn thiếu:/)).toBeNull();
   });
 
@@ -333,11 +327,11 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     const user = userEvent.setup();
     await user.click(await contractAction("Sửa"));
     // The date field is the typable picker of #303 (input + calendar button in their own box): climb to the field
-    // that carries the visible "Giao chậm nhất" label (kế hoạch 2 §B: one date per batch).
-    let batch = screen.getByLabelText("Đợt 1 giao chậm nhất").parentElement as HTMLElement;
-    while (!within(batch).queryByText("Giao chậm nhất") && batch.parentElement)
+    // that carries the visible "Hạn giao" label (kế hoạch 2 §B: one date per batch).
+    let batch = screen.getByLabelText("Hạn giao đợt 1").parentElement as HTMLElement;
+    while (!within(batch).queryByText("Hạn giao") && batch.parentElement)
       batch = batch.parentElement;
-    expect(within(batch).getByText("Giao chậm nhất").textContent).toContain("*");
+    expect(within(batch).getByText("Hạn giao").textContent).toContain("*");
     await user.click(screen.getByRole("button", { name: /Thêm đợt giao/ }));
     expect(screen.getByLabelText("Đợt 2 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveValue("30");
     // Nothing is left to schedule any more: a further batch starts at 0.
@@ -462,9 +456,35 @@ describe("Contract summary and actions — round 5", () => {
   });
 
   it("GIAO-DIEN §3.2: the contract history is a section at the end of the block, never toggled", async () => {
-    renderSection(() => contractDraft);
-    expect(await screen.findByRole("region", { name: "Lịch sử hợp đồng" })).toBeInTheDocument();
+    renderSection(() => contractDraft, SALES, {
+      [`${PATH}/history`]: () => [contractDraft, contractCancelled],
+    });
+    const history = await screen.findByRole("region", { name: "Lịch sử hợp đồng" });
+    expect(within(history).getByText(contractCancelled.contractNumber)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /lịch sử hợp đồng/ })).toBeNull();
+  });
+
+  it("a history that cannot be loaded says so once: it is not asked for again and again", async () => {
+    const down = () => {
+      throw new ApiError(500, "INTERNAL_ERROR", "down");
+    };
+    const { get } = renderSection(() => contractSent, SALES, {
+      [`${PATH}/history`]: down,
+      [`${PATH}/revisions`]: down,
+    });
+    const history = await screen.findByRole("region", { name: "Lịch sử hợp đồng" });
+    expect(within(history).getAllByRole("button", { name: "Thử lại" })).toHaveLength(2);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    for (const path of ["history", "revisions"])
+      expect(get.mock.calls.filter(([url]) => url === `${PATH}/${path}`)).toHaveLength(1);
+  });
+
+  it("a contract that was never sent nor replaced has no history: no empty frame", async () => {
+    renderSection(() => contractDraft, SALES, { [`${PATH}/history`]: () => [contractDraft] });
+    await screen.findByRole("heading", { name: /^Hợp đồng/ });
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Lịch sử hợp đồng" })).toBeNull(),
+    );
   });
 });
 

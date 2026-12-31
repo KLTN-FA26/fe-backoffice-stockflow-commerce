@@ -45,7 +45,6 @@ function renderEdit(band: { floor: number; suggested: number } | null, cartonPri
   return api;
 }
 
-const summary = () => screen.findByRole("complementary", { name: "Tóm tắt báo giá" });
 const saves = (api: ReturnType<typeof mockApi>) =>
   api.put.mock.calls.filter(([url]) => url === detailUrl);
 
@@ -62,11 +61,11 @@ describe("Quote form — giá theo khung giá (ADR-0021)", () => {
     expect(saves(api)).toHaveLength(0);
   });
 
-  it("SKU chưa có giá vốn: kết luận và nhắc ở tóm tắt; có giá thì vẫn lưu nháp được", async () => {
+  it("SKU chưa có giá vốn: kết luận ở dòng và nhắc cạnh tổng tiền; có giá thì vẫn lưu nháp được", async () => {
     const user = userEvent.setup();
     const api = renderEdit(null, 1_150_000);
     expect(await screen.findByText("Chưa có giá vốn")).toBeVisible();
-    expect(within(await summary()).getByText("1 dòng chưa có giá vốn")).toBeInTheDocument();
+    expect(screen.getByText("1 dòng chưa có giá vốn")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     await waitFor(() => expect(saves(api)).toHaveLength(1));
     const body = saves(api)[0]?.[1] as { lines: Record<string, unknown>[] };
@@ -77,8 +76,16 @@ describe("Quote form — giá theo khung giá (ADR-0021)", () => {
     const user = userEvent.setup();
     renderEdit({ floor: 1_100_000, suggested: 1_250_000 }, null);
     await user.type(await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" }), "1000000");
-    expect(await screen.findByText("Dưới giá sàn")).toBeVisible();
+    // Said under the price it is about, never beside the suggestion
+    const verdict = await screen.findByText("Dưới giá sàn");
+    expect(verdict).toBeVisible();
+    expect(within(verdict.closest("td")!).getByRole("textbox")).toBe(priceBox());
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
+    // A price that does not divide by the pack is measured too: the line says it, not only the count by the totals
+    await user.clear(priceBox());
+    await user.type(priceBox(), "1000001");
+    expect(await screen.findByText(/Chưa chia hết/)).toBeVisible();
+    expect(await screen.findByText("Dưới giá sàn")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Dùng giá đề xuất 1\.250\.000/ }));
     expect(priceBox()).toHaveValue("1.250.000");
     expect(await screen.findByText("Đạt giá đề xuất")).toBeVisible();

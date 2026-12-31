@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { cn } from "cn";
 import { ChevronDown, LoaderCircle, MoreHorizontal } from "lucide-react";
@@ -27,7 +27,7 @@ import type { ReactNode } from "react";
 
 type Slot =
   | { kind: "primary"; split?: boolean; quiet?: boolean; header?: boolean }
-  | { kind: "menu"; close: () => void };
+  | { kind: "menu"; close: () => void; onRunning: (change: 1 | -1) => void };
 const SlotContext = createContext<Slot>({ kind: "primary" });
 
 /** Height and corners of a button in an object's header; for a header whose buttons stand side by side without a menu. */
@@ -60,13 +60,19 @@ export function ObjectActions({
   fullWidth?: boolean;
   /** Nút viền thay nút nền đậm — nhóm thao tác phụ của trang đã có nút chính ở chỗ khác (mỗi trang một nút nền đậm). */
   quiet?: boolean;
-  /** Một mục của menu đang chạy (tải PDF…): menu đã đóng, nên nút mở nó quay vòng thay cho mục đó. */
+  /**
+   * Một mục của menu đang chạy (tải PDF…): menu đã đóng, nên nút mở nó quay vòng thay cho mục đó. Mục tự báo `loading`
+   * thì không cần truyền.
+   */
   busy?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [running, setRunning] = useState(0);
+  const onRunning = useCallback((change: 1 | -1) => setRunning((count) => count + change), []);
+  const working = busy || running > 0;
   const joined = split && !!primary && hasMenu;
-  const MenuIcon = busy ? LoaderCircle : joined ? ChevronDown : MoreHorizontal;
-  const menuIconClass = cn("size-4", busy && "animate-spin");
+  const MenuIcon = working ? LoaderCircle : joined ? ChevronDown : MoreHorizontal;
+  const menuIconClass = cn("size-4", working && "animate-spin");
   return (
     <div
       className={cn(
@@ -89,7 +95,7 @@ export function ObjectActions({
                 variant={quiet ? "outline" : "default"}
                 size="icon-sm"
                 aria-label={menuLabel}
-                aria-busy={busy || undefined}
+                aria-busy={working || undefined}
                 className="h-(--action-h) w-8 shrink-0 rounded-l-none rounded-r-(--action-radius)"
               >
                 <MenuIcon className={menuIconClass} aria-hidden />
@@ -100,7 +106,7 @@ export function ObjectActions({
                 variant="outline"
                 size="icon-sm"
                 aria-label={menuLabel}
-                aria-busy={busy || undefined}
+                aria-busy={working || undefined}
                 className="size-(--action-h) rounded-(--action-radius)"
               >
                 <MenuIcon className={menuIconClass} aria-hidden />
@@ -117,7 +123,9 @@ export function ObjectActions({
               hidden={!open}
               className="bg-popover text-popover-foreground ring-foreground/10 z-50 flex w-max max-w-80 min-w-60 flex-col gap-0.5 rounded-lg p-1 text-sm shadow-md ring-1 outline-hidden"
             >
-              <SlotContext.Provider value={{ kind: "menu", close: () => setOpen(false) }}>
+              <SlotContext.Provider
+                value={{ kind: "menu", close: () => setOpen(false), onRunning }}
+              >
                 {children}
               </SlotContext.Provider>
             </PopoverPrimitive.Content>
@@ -170,6 +178,12 @@ export function ActionTrigger({
 }) {
   const slot = useContext(SlotContext);
   const inMenu = slot.kind === "menu";
+  const onRunning = inMenu ? slot.onRunning : undefined;
+  useEffect(() => {
+    if (!loading || !onRunning) return;
+    onRunning(1);
+    return () => onRunning(-1);
+  }, [loading, onRunning]);
   const joined = slot.kind === "primary" && slot.split === true;
   const inHeader = slot.kind === "primary" && slot.header === true;
   const icon = loading ? (

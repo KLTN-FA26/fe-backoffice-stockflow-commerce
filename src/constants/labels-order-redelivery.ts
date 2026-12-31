@@ -59,7 +59,7 @@ export const REDELIVERY_LABELS = {
       "Giao lại hàng hoàn trên cùng đơn. Kho chỉ xuất sau khi đủ hàng; không giao lại một phần.",
     mode: "Cách giao lại",
     batch: "Đợt đi kèm",
-    batchValue: (seq: number, window: string) => `Đợt ${seq}, cửa sổ ${window}`,
+    batchValue: (seq: number, window: string) => `Đợt ${seq}, hạn giao ${window}`,
     cause: "Nguyên nhân thực tế",
     causeHint: (reason: string) => `Bên vận chuyển báo: ${reason}. Sửa nếu nguyên nhân thật khác.`,
     note: "Ghi chú",

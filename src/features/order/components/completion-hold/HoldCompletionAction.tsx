@@ -41,7 +41,7 @@ export function HoldCompletionAction({ order }: { order: Target }) {
   const dialog = usePendingSafeDialog(mutation.isPending);
   return (
     <>
-      <Button type="button" size="sm" variant="outline" className="w-full" onClick={dialog.show}>
+      <Button type="button" size="sm" variant="outline" onClick={dialog.show}>
         <PauseCircle className="size-3.5" aria-hidden="true" /> {L.button}
       </Button>
       <FormDialog open={dialog.open} onOpenChange={dialog.onOpenChange}>

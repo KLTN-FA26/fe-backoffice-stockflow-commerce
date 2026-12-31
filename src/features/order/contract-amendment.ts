@@ -1,9 +1,28 @@
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, QUOTE_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
 import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 import { CONTRACT_AMENDMENT_LABELS as A } from "@/constants/labels-quote-amendment";
 
+import type { PermissionCode } from "@/lib/auth";
 import type { SalesContract } from "./sales-contract-schemas";
 import type { Order } from "./types";
+
+/**
+ * Flow audit 2026-12-03 §6.1: an order made from a quote is changed by a supplementary quote until its contract is signed.
+ * UI-only: Backend phải re-check (409 QUOTE_SUPPLEMENT_NOT_ALLOWED); a refusal known beforehand turns the action off with
+ * its reason (`supplementRefusal`) instead of hiding it.
+ */
+export function takesSupplement(
+  order: Pick<Order, "status" | "sourceQuoteId" | "sourceQuoteNumber">,
+  can: (code: PermissionCode) => boolean,
+): boolean {
+  return (
+    !!order.sourceQuoteId &&
+    !!order.sourceQuoteNumber &&
+    (order.status === "Draft" || order.status === "Pending Contract") &&
+    can(SALES_CONTRACT_PERMISSIONS.read) &&
+    can(QUOTE_PERMISSIONS.create)
+  );
+}
 
 /** Backend facts used to refuse sending/signing; no lookup or recalculation. */
 export function useContractAmendment(

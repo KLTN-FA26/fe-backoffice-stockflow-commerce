@@ -36,7 +36,10 @@ export function useOpenSupplementAction() {
   const mutation = useOpenSupplementMutation();
   return {
     ...mutation,
-    open: (baseQuoteId: string, onOpened: (supplement: SupplementRef) => void) =>
-      mutation.mutate({ baseQuoteId, requestId }, { onSuccess: onOpened }),
+    open: (
+      baseQuoteId: string,
+      onOpened: (supplement: SupplementRef) => void,
+      onError?: (error: unknown) => void,
+    ) => mutation.mutate({ baseQuoteId, requestId }, { onSuccess: onOpened, onError }),
   };
 }

@@ -9,7 +9,7 @@ import { Notice } from "@/components/shared/Notice";
 import { PriceCheckTable } from "./PriceCheckTable";
 import { PriceReviewFacts } from "./PriceReviewFacts";
 import { PriceReviewMarginsBlock } from "./PriceReviewMarginsBlock";
-import { priceReviewView } from "./price-review-view";
+import { priceReviewView, reviewOnStrip } from "./price-review-view";
 import { useDecidesPrice } from "./usePriceDecision";
 
 import type { QuoteCustomerHistorySlot } from "@/features/quote/assistant-slot";
@@ -39,15 +39,12 @@ export function QuotePriceReviewSection({
   const view = priceReviewView(quote);
   if (!view) return null;
   const flagged = view.lines.filter((line) => line.needsApproval).length;
-  const verdict = view.approved ? (
-    <p className="text-positive-ink text-sm font-medium">{L.outcome.APPROVED}</p>
-  ) : (
-    flagged > 0 && (
-      <p className="text-warning-ink text-sm font-medium">
-        {L.section.someNeedApproval(flagged, view.lines.length)}{" "}
-        <span className="text-ink-secondary text-xs font-normal">· {L.section.belowFloor}</span>
-      </p>
-    )
+  // Once approved the title says so; until then, how many lines ask for a decision.
+  const verdict = !view.approved && flagged > 0 && (
+    <p className="text-warning-ink text-sm font-medium">
+      {L.section.someNeedApproval(flagged, view.lines.length)}{" "}
+      <span className="text-ink-secondary text-xs font-normal">· {L.section.belowFloor}</span>
+    </p>
   );
   const title = view.approved
     ? L.section.approvedTitle
@@ -63,6 +60,12 @@ export function QuotePriceReviewSection({
               review={view.review}
               total={decides ? displayTotals(quote)?.total : null}
             />
+          )}
+          {view.review?.note && !reviewOnStrip(quote) && (
+            <p className="text-sm">
+              <strong>{L.notice.note}</strong>{" "}
+              <span className="whitespace-pre-line">{view.review.note}</span>
+            </p>
           )}
           {view.willNeedApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
           {verdict}

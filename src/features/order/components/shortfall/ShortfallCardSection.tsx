@@ -1,8 +1,7 @@
 "use client";
 
-import { PackageMinus } from "lucide-react";
-
 import { ORDER_PERMISSIONS, SHORTFALL_LABELS } from "@/constants";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { mayHaveShortfallCards, orderStillDelivers } from "../../shortfall-card-lifecycle";
 import { useOrderShortfallCards } from "../../shortfall-card-queries";
@@ -29,15 +28,8 @@ export function ShortfallCardSection({
   const query = useOrderShortfallCards(order.orderId, { enabled: relevant });
   if (!relevant || (query.isSuccess && query.data.length === 0)) return null;
   return (
-    <section
-      // Đích của dải "Việc tiếp theo" (`#shortfall-cards`)
-      id="shortfall-cards"
-      aria-label={S.title}
-      className="border-border-default bg-bg-surface scroll-mt-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
-    >
-      <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-sm font-semibold">
-        <PackageMinus className="text-warning size-3.5" aria-hidden="true" /> {S.title}
-      </h2>
+    // Đích của dải "Việc tiếp theo" (`#shortfall-cards`)
+    <DetailPanel id="shortfall-cards" title={S.title}>
       {query.isPending ? (
         <p className="text-ink-tertiary text-xs">{S.loading}</p>
       ) : query.isError ? (
@@ -56,6 +48,6 @@ export function ShortfallCardSection({
           ))}
         </ul>
       )}
-    </section>
+    </DetailPanel>
   );
 }

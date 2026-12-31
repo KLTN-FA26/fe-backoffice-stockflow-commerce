@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatDeliveryWindow, isSingleDayWindow } from "@/lib/format/delivery-window";
 
-import {
-  cartonMismatches,
-  draftSectionId,
-  planCoverage,
-  prefillDeadlines,
-  sectionOfPath,
-} from "./contract-draft";
+import { draftSectionId, planCoverage, prefillDeadlines, sectionOfPath } from "./contract-draft";
 import { emptyBatchRows } from "./sales-contract-batch-plan";
 import {
   contractSendReadinessSchema,
@@ -59,13 +53,6 @@ describe("kế hoạch 2 — nhắc do FE tính (không khoá nút)", () => {
     expect(planCoverage(50, 200)).toEqual({ percent: 25, diff: -150 });
     expect(planCoverage(220, 200)).toEqual({ percent: 110, diff: 20 });
     expect(planCoverage(10, 0)).toBeNull();
-  });
-
-  it("chỉ giữ dòng chia lệch số thùng", () => {
-    const gap = { orderLineId: "a", sku: "A", ordered: 10, scheduled: 10, diff: 0 };
-    expect(cartonMismatches([gap, { ...gap, orderLineId: "b", scheduled: 6, diff: -4 }])).toEqual([
-      { ...gap, orderLineId: "b", scheduled: 6, diff: -4 },
-    ]);
   });
 
   it("ô → phần soạn", () => {

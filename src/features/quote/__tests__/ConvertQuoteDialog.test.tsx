@@ -67,6 +67,9 @@ describe("Tạo đơn — báo giá có địa chỉ giao (VC-8)", () => {
       within(dialog).getByText(/Kho A, 0900 000 000, 12 Nguyễn Huệ, Phường Bến Nghé/),
     ).toBeVisible();
     expect(within(dialog).getByText("Theo báo giá đã chấp nhận")).toBeVisible();
+    // What the order will hold, said before it is made
+    expect(within(dialog).getByText("1 sản phẩm, 60 thùng")).toBeVisible();
+    expect(within(dialog).getByText(/77\.550\.000/)).toBeVisible();
     expect(within(dialog).queryByRole("combobox", { name: "Địa chỉ giao hàng" })).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn" }));
     await waitFor(() =>
@@ -119,6 +122,18 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
     );
   });
 
+  it("nhiều địa chỉ xuất hoá đơn: chỉ còn ô chọn, không có thêm một dòng cùng tên để trống", async () => {
+    renderConvert(QUOTE_ACCEPTED_WITH_ADDRESS, [
+      address("b1", "BILLING", "1 Hàng Bài", true),
+      address("b2", "BILLING", "2 Hàng Bài", false),
+    ]);
+    const dialog = await openDialog();
+    expect(
+      await within(dialog).findByRole("combobox", { name: /^Địa chỉ xuất hoá đơn/ }),
+    ).toBeVisible();
+    expect(within(dialog).getAllByText(/^Địa chỉ xuất hoá đơn/)).toHaveLength(1);
+  });
+
   it("khách chưa có địa chỉ giao nào → nói rõ, không tạo đơn được", async () => {
     renderConvert(QUOTE_ACCEPTED, [address("b1", "BILLING", "1 Hàng Bài", true)]);
     const dialog = await openDialog();
@@ -129,7 +144,6 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
   it("không giữ customer-addresses:READ → câu thiếu quyền riêng, không phải 'không tải được'", () => {
     render(
       <ConvertShippingAddress
-        fixed={null}
         addresses={[]}
         canRead={false}
         loading={false}

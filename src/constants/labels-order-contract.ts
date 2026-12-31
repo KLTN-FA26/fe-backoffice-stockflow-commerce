@@ -9,9 +9,9 @@ const batches = (seqs: readonly number[]) => seqs.map((seq) => `đợt ${seq}`).
 export const ORDER_CONTRACT_LABELS = {
   /** Một dòng dưới nút "Gửi hợp đồng" khi chưa gửi được (R7). */
   sendBlocked: {
-    missing: (seqs: readonly number[]) => `Còn thiếu: cửa sổ giao ${batches(seqs)}.`,
-    past: (seqs: readonly number[]) =>
-      `Cần sửa: cửa sổ giao ${batches(seqs)} bắt đầu trước hôm nay.`,
+    missing: (seqs: readonly number[]) => `Còn thiếu: hạn giao ${batches(seqs)}.`,
+    /** True of a batch held to one day and of an old one with a range whose first day has gone by. */
+    past: (seqs: readonly number[]) => `Cần sửa: ${batches(seqs)} có ngày giao trước hôm nay.`,
   },
   /**
    * Gửi bị BE từ chối vì điều kiện FE không biết trước (hợp đồng / khách không có trường báo): nói vì sao và ai gỡ
@@ -23,11 +23,6 @@ export const ORDER_CONTRACT_LABELS = {
       "Khách chưa có hạn mức. Nhờ Kế toán cấp, hoặc đổi đợt sang Trước giao.",
   },
   sendRefusedFields: "Huỷ hộp thoại, bấm Sửa để chỉnh rồi gửi lại.",
-  /** Hai điều khoản số cuối hợp đồng (S06-8): bắt buộc (dấu *), đơn vị là hậu tố trong ô. */
-  terms: {
-    rounds: { label: "Số lần in mẫu miễn phí", unit: "lần" },
-    returnWindow: { label: "Thời hạn khiếu nại", unit: "ngày" },
-  },
   plan: {
     name: "Tên đợt",
     milestone: "Mốc",
@@ -36,10 +31,7 @@ export const ORDER_CONTRACT_LABELS = {
     batch: "Gắn đợt giao",
     total: "Tổng các đợt",
     orderTotal: "Tổng đơn có thuế",
-    difference: (amount: string, excess: boolean) => `Chênh ${amount} (${excess ? "dư" : "thiếu"})`,
     amountMode: { amount: "Số tiền (₫)", percent: "% tổng đơn" },
-    /** bo-20: số tiền một đợt tính theo % quy ra (theo tổng có thuế; phần lẻ BE dồn đợt cuối). */
-    percentAmount: (amount: string) => `≈ ${amount}`,
   },
   /**
    * Kế hoạch 2 (04/12): "Lập hợp đồng" lập bản nháp theo mặc định (`POST /orders/{id}/contract` không body) rồi mở thẳng
@@ -67,17 +59,16 @@ export const ORDER_CONTRACT_LABELS = {
     changeRequest: "Yêu cầu sửa",
     cancelled: "Lý do huỷ",
   },
-  /** Khối chữ ký: hai thẻ đối xứng, chi tiết kỹ thuật thu gọn (giao diện 05/12). */
+  /** Chữ ký của từng bên, dưới tên người ký; chi tiết kỹ thuật thu gọn (giao diện 05/12). */
   signature: {
     title: "Chữ ký",
-    none: "Chưa ghi nhận chữ ký.",
     notSigned: "Chưa ký",
+    signed: (at: string) => `Đã ký ${at}`,
+    signedPlain: "Đã ký",
+    /** Người ký thật khi khác người ký, hoặc khác chức danh, ghi trong hợp đồng. */
+    signedBy: "Người đã ký",
     loadError: "Không tải được chữ ký.",
     retry: "Thử lại",
-    signer: "Người ký",
-    signerTitle: "Chức vụ",
-    signedAt: "Thời điểm ký",
-    verification: "Xác minh",
     otp: "Đã xác minh OTP",
     details: "Chi tiết xác thực",
     hide: "Ẩn chi tiết",
@@ -94,27 +85,24 @@ export const ORDER_CONTRACT_LABELS = {
     document: "Tài liệu",
     testShort: "Chứng thư thử, không do tổ chức chứng thực cấp.",
   },
-  /** Bảng lịch giao / lịch thanh toán của hợp đồng (bảng chuẩn `DataTable`). */
+  /** Lịch giao / lịch thanh toán của hợp đồng khi đọc. */
   schedule: {
     delivery: "Lịch giao",
     payment: "Lịch thanh toán",
     /** Sau ký, các đợt thật đã khác lịch này (tách vì giao thiếu, phụ lục): lịch đã ký vẫn mở lại xem được. */
     signedPayment: "Lịch thanh toán đã ký",
-    batch: "Đợt",
     window: "Hạn giao",
-    value: "Giá trị đợt",
-    valueInfo: "Giải thích giá trị đợt",
-    name: "Tên",
-    milestone: "Mốc",
-    percent: "%",
+    noWindow: "Chưa có",
+    from: (day: string) => `từ ${day}`,
+    /** A batch's goods with their tax, fees left out: named so, or it reads as a second total beside the payment plan's. */
+    value: "Tiền hàng có thuế",
+    share: "Tỷ lệ",
     amount: "Số tiền",
     due: "Hạn trả",
-    deliveryBatch: "Đợt giao",
     overdueDays: (days: number) => `quá hạn ${days} ngày`,
   },
-  /** Khối điều khoản + người ký. */
+  /** Điều khoản và người ký khi đọc hợp đồng. */
   termsPanel: {
-    signers: "Người ký",
     authorization: "Giấy uỷ quyền",
     // P7 (14 BR-37): điều khoản giao thất bại có / không in trên hợp đồng
     clauseYes: "Có",
@@ -123,24 +111,22 @@ export const ORDER_CONTRACT_LABELS = {
   /** Khối Hợp đồng (GIAO-DIEN §3.2). */
   section: {
     title: "Hợp đồng",
+    ofOrder: (order: string) => `Đơn ${order}`,
     none: "Đơn chưa có hợp đồng.",
     parties: "Các bên",
+    /** Cột ngày gửi, hạn ký, ngày ký, file đã ký ở đầu hợp đồng. */
+    milestones: "Các mốc",
     seller: "Bên bán",
     buyer: "Bên mua",
-    partyName: "Tên",
     taxCode: "Mã số thuế",
     address: "Địa chỉ",
     representative: "Đại diện",
     /** Chỉ hiện khi khác tổng của đơn (đơn đã sửa sau khi hợp đồng ký). */
     total: "Tổng có thuế lúc ký",
-    rounds: "In mẫu miễn phí",
-    returnWindow: "Hạn khiếu nại",
     sentAt: "Ngày gửi",
     signedOn: "Ngày ký",
-    customerSignedAt: "Khách ký lúc",
     signedFile: "File đã ký",
     cancellationReason: "Lý do huỷ",
-    days: (days: number) => `${days} ngày`,
     defaultDays: (days: number) => `${days} ngày (mặc định)`,
     legal: "Nhập thông tin pháp lý",
   },

@@ -13,9 +13,13 @@ import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 import { quoteErrorMessage } from "@/features/quote/errors";
 import { useAbsorbMergeAsk } from "@/features/quote/mutations";
 import { useMergeRequestApproval } from "@/features/quote/request-approval";
-import { MERGE_ASKS_ANCHOR, mergeAbsorbBlocker } from "@/features/quote/supplement-selectors";
+import {
+  MERGE_ASKS_ANCHOR,
+  mergeAbsorbBlocker,
+  mergeAskBlock,
+} from "@/features/quote/supplement-selectors";
 
-import { Notice } from "@/components/shared/Notice";
+import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
@@ -74,6 +78,7 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
   if (asks.length === 0) return null;
   // Round 2 BO (c): only a quote BE takes the ask into offers "Thêm vào báo giá"; otherwise say what to do first.
   const absorbBlocked = mergeAbsorbBlocker(quote.status);
+  const answerFirst = mergeAskBlock(quote) !== null;
   const onError = (error: unknown) => toast.error(quoteErrorMessage(error));
   return (
     <section
@@ -84,22 +89,12 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
       {asks.map((ask) => {
         const blocker = absorbBlocked ?? approvalBlocker(ask.requestId);
         return (
-          <Notice key={ask.requestId} tone="info">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <span className="min-w-0">
-                <strong>{askSummary(ask)}</strong>
-                <AskDetails ask={ask} />
-                {canUpdate && blocker && (
-                  <span
-                    id={`merge-absorb-blocked-${ask.requestId}`}
-                    className="text-ink-secondary mt-0.5 block text-xs"
-                  >
-                    {blocker}
-                  </span>
-                )}
-              </span>
-              {canUpdate && (
-                <span className="flex shrink-0 gap-2">
+          <NoticeStrip
+            key={ask.requestId}
+            tone={answerFirst ? "warning" : "info"}
+            action={
+              canUpdate && (
+                <NoticeStripActions>
                   <Button
                     type="button"
                     size="sm"
@@ -135,10 +130,24 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
                   >
                     {L.decline}
                   </Button>
-                </span>
-              )}
-            </div>
-          </Notice>
+                </NoticeStripActions>
+              )
+            }
+          >
+            <strong className="font-semibold">{askSummary(ask)}</strong>
+            <AskDetails ask={ask} />
+            {answerFirst && (
+              <span className="text-ink-secondary mt-0.5 block text-xs">{L.answerFirst}</span>
+            )}
+            {canUpdate && blocker && (
+              <span
+                id={`merge-absorb-blocked-${ask.requestId}`}
+                className="text-ink-secondary mt-0.5 block text-xs"
+              >
+                {blocker}
+              </span>
+            )}
+          </NoticeStrip>
         );
       })}
       <MergeDeclineDialog

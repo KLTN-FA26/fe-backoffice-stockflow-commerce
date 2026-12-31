@@ -6,7 +6,6 @@ import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, REFUND_STATUS_LABELS } from "@/constants/labels-payment";
 import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
 import { ORDER_PAYMENT_STATUS_BY_API, RECEIPT_STATUS_BY_API } from "@/constants/payment";
-import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
 import { HandoverBlockedMark } from "@/components/backoffice/InstallmentStatus";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
@@ -35,6 +34,8 @@ import type {
   RefundReadStatus,
 } from "@/constants/payment";
 import type { Installment } from "../types";
+
+export { MoneyCell, MoneyFact } from "./money-cells";
 
 const EMPTY = PAYMENT_LABELS.empty;
 const GRANTED_CHIP =
@@ -73,20 +74,6 @@ export function AutomaticReceiptBadge() {
       {BANK_TRANSACTION_LABELS.automatic}
     </span>
   );
-}
-
-export function MoneyCell({ amount, currency }: { amount: number; currency: string }) {
-  // Số tiền không bao giờ xuống dòng giữa chừng ("3.628.800 ₫" không tách "₫" sang dòng sau)
-  // An amount of 0 is dimmed: down a column the eye stops at the amounts that are there
-  const tone = amount === 0 ? "text-ink-tertiary" : "font-medium";
-  return (
-    <span className={`${MONO} ${tone} whitespace-nowrap`}>{formatMoney(amount, currency)}</span>
-  );
-}
-
-/** Số tiền trong ô thông tin (`InfoRow`, `ProfileFact`): theo chữ của ô, không phông mã như ô bảng. */
-export function MoneyFact({ amount, currency }: { amount: number; currency: string }) {
-  return <span className="whitespace-nowrap">{formatMoney(amount, currency)}</span>;
 }
 
 export function DateCell({ iso }: { iso: string | null | undefined }) {

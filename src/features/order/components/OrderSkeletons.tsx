@@ -77,42 +77,37 @@ export function OrderListPageSkeleton() {
   );
 }
 
-/** Trang chi tiết: dòng hàng bên trái; thẻ thao tác + thông tin + tài chính bên phải. */
+/** The order page: header, lifecycle, then the one paper with its three head columns, its lines and its total. */
 export function OrderDetailSkeleton() {
   return (
     <LoadingRegion>
-      <div className="space-y-4">
+      <div className="content-max space-y-5">
         <HeaderSkeleton withAction />
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className={`${CARD} space-y-3 p-[var(--card-pad)]`}>
-            <Skeleton className="h-5 w-32" />
-            {[0, 1].map((line) => (
-              <div
-                key={line}
-                className="border-border-default flex gap-3 rounded-[var(--r-sm)] border p-3"
-              >
-                <Skeleton className="size-10 shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-40" />
-                  <Skeleton className="h-3 w-full max-w-64" />
-                </div>
+        <Skeleton className="h-4 w-full max-w-2xl" />
+        <div className={`${CARD} divide-y divide-(--table-line)`}>
+          <div className="grid gap-6 p-4 md:grid-cols-3">
+            {[0, 1, 2].map((column) => (
+              <div key={column} className="space-y-3">
+                {[0, 1, 2].map((row) => (
+                  <Skeleton key={row} className="h-4 w-full max-w-72" />
+                ))}
               </div>
             ))}
           </div>
-          <div className="space-y-5">
-            <div className={`${CARD} space-y-4 p-[var(--card-pad)]`}>
-              <Skeleton className="mx-auto h-6 w-28 rounded-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-            <div className={`${CARD} space-y-2 p-[var(--card-pad)]`}>
-              <Skeleton className="mb-3 h-5 w-24" />
-              {[0, 1, 2, 3, 4].map((row) => (
+          <div className="space-y-4 p-4">
+            {[0, 1, 2].map((line) => (
+              <div key={line} className="flex items-center justify-between gap-6">
+                <Skeleton className="h-4 w-full max-w-sm" />
+                <Skeleton className="h-4 w-28 shrink-0" />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end p-4">
+            <div className="w-full max-w-[22rem] space-y-3">
+              {[0, 1].map((row) => (
                 <Skeleton key={row} className="h-4 w-full" />
               ))}
-            </div>
-            <div className={`${CARD} flex items-center justify-between p-[var(--card-pad)]`}>
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-7 w-32" />
+              <Skeleton className="h-6 w-full" />
             </div>
           </div>
         </div>

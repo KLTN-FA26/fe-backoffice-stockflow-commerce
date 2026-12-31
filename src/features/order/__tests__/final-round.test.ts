@@ -69,7 +69,7 @@ describe("final contract and order backend facts", () => {
     });
     expect(
       orderNextStep(order, () => true, false, { status: "CUSTOMER_SIGNED", creditReview: "NONE" }),
-    ).toMatchObject({ actor: "salesManager", text: "Ký thay công ty" });
+    ).toMatchObject({ actor: "salesManager", text: "Ký phía công ty" });
     expect(
       allowedContractActions({ status: "CUSTOMER_SIGNED" }, order.status, () => true),
     ).not.toContain("sign");

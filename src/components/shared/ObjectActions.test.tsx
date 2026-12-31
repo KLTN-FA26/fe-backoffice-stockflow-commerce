@@ -57,6 +57,21 @@ describe("ObjectActions — nút chia (split, owner 04/12/2026)", () => {
     expect(onSecond).toHaveBeenCalledTimes(1);
   });
 
+  it("mục trong menu đang chạy: menu đã đóng nên nút mở nó báo thay, xong thì thôi", () => {
+    const menu = (loading: boolean) => (
+      <ObjectActions split menuLabel="Cách khác" hasMenu>
+        <ActionTrigger icon={Printer} label="In phụ" loading={loading} />
+      </ObjectActions>
+    );
+    const { rerender } = render(menu(false));
+    const caret = screen.getByRole("button", { name: "Cách khác" });
+    expect(caret).not.toHaveAttribute("aria-busy");
+    rerender(menu(true));
+    expect(caret).toHaveAttribute("aria-busy", "true");
+    rerender(menu(false));
+    expect(caret).not.toHaveAttribute("aria-busy");
+  });
+
   it("split mà không có nút chính → chỉ còn nút '⋯' như thường", () => {
     render(
       <ObjectActions split menuLabel="Cách khác" hasMenu>

@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { useWatch } from "react-hook-form";
 
+import { feePlaces } from "@/lib/domain/fee-places";
+
 import { formLineRole, orderLinesBefore } from "@/features/quote/supplement-form";
 import { isSupplementQuote } from "@/features/quote/supplement-selectors";
 
@@ -51,6 +53,18 @@ export function useSupplementLines({
     formLineRole(lineAt(index), beforeOf(index), unitsPerCartonOf(lineAt(index).sku ?? ""));
   const setRemoved = (ids: string[]) =>
     form.setValue("removedOrderLineIds", ids, { shouldDirty: true });
+  // What was typed on a line goes with it: a wrong figure left in a box off the page would hold the save back unsaid.
+  const forgetTyped = (index: number) => {
+    const { lines, plateFees } = form.getValues();
+    form.resetField(`lines.${index}`);
+    const offPage = (at: number) =>
+      at === index || removedSet.has(lines[at]?.amendsOrderLineId ?? "");
+    const { ofLine, rest } = feePlaces(lines, plateFees, offPage);
+    const shown = new Set([...ofLine.values(), rest].flat());
+    plateFees.forEach((_, fee) => {
+      if (!shown.has(fee)) form.resetField(`plateFees.${fee}`);
+    });
+  };
   return {
     roleOf,
     beforeOf,
@@ -58,7 +72,9 @@ export function useSupplementLines({
     canRemove: (index) => !!beforeOf(index) && roleOf(index) === "KEEP",
     removeLine: (index) => {
       const id = form.getValues(`lines.${index}.amendsOrderLineId`);
-      if (id && !removedSet.has(id)) setRemoved([...removedSet, id]);
+      if (!id || removedSet.has(id)) return;
+      forgetTyped(index);
+      setRemoved([...removedSet, id]);
     },
     removed: [...removedSet].flatMap((id) => before.get(id) ?? []),
     restore: (orderLineId) => setRemoved([...removedSet].filter((id) => id !== orderLineId)),

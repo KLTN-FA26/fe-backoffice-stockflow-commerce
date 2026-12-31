@@ -7,7 +7,11 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
+import {
+  ORDER_DELIVERY_BATCH_PERMISSIONS,
+  PRINT_METHOD_PERMISSIONS,
+  WORKSHOP_PERMISSIONS,
+} from "@/constants";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
@@ -30,6 +34,7 @@ import {
   WH_HCM,
   WH_HN,
 } from "../__fixtures__/shipping-warehouse";
+import { apiSchedule, SCHEDULE_PATH } from "../__fixtures__/wf4";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderDto } from "../types";
@@ -83,7 +88,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   it("Điều phối (READ + UPDATE), đơn Đã xác nhận chưa chọn kho → thẻ nói chưa chọn + nút Chọn kho xuất", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const region = await card();
-    expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(await within(region).findByText("Chưa chọn")).toBeInTheDocument();
     expect(within(region).getByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
     // Không lộ mã / tiếng Anh cho người dùng
     expect(region).not.toHaveTextContent(/[0-9a-f]{8}-[0-9a-f]{4}/);
@@ -100,7 +105,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   it("HOP-DONG-API §11: Sale (chỉ READ) thấy thẻ, KHÔNG có nút chọn kho xuất", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.sale);
     const region = await card();
-    expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(await within(region).findByText("Chưa chọn")).toBeInTheDocument();
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
@@ -112,12 +117,12 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
       ]),
     });
     const region = await card();
-    expect(await within(region).findByText("Kho xuất: HCM01")).toBeInTheDocument();
+    expect(await within(region).findByText("HCM01")).toBeInTheDocument();
     expect(within(region).getByText(/Đã giữ đủ hàng/)).toBeInTheDocument();
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("BE#488: kho có tên → 'Kho xuất: <tên> (mã)'; BE cũ chưa có tên → chỉ mã", async () => {
+  it("BE#488: kho có tên → '<tên> (mã)'; BE cũ chưa có tên → chỉ mã", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.warehouseManager, {
       coverage: {
         ...apiCoverage([
@@ -127,9 +132,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
         warehouseName: "Kho TP.HCM",
       },
     });
-    expect(
-      await within(await card()).findByText("Kho xuất: Kho TP.HCM (HCM01)"),
-    ).toBeInTheDocument();
+    expect(await within(await card()).findByText("Kho TP.HCM (HCM01)")).toBeInTheDocument();
   });
 
   it("tên kho trùng mã thì không lặp lại", async () => {
@@ -142,7 +145,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
         warehouseName: "HCM01",
       },
     });
-    expect(await within(await card()).findByText("Kho xuất: HCM01")).toBeInTheDocument();
+    expect(await within(await card()).findByText("HCM01")).toBeInTheDocument();
   });
 
   it("không có mã kho xuất nào → không có thẻ và không gọi API kho xuất", async () => {
@@ -217,6 +220,42 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
       await screen.findByText("Không tải được tình trạng giữ hàng của đơn."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
+  });
+
+  describe("số thùng đã giữ theo từng đợt", () => {
+    const coverage = apiCoverage([
+      [3, 8],
+      [4, 4],
+    ]);
+    const batches = [1, 2].map((seq) => ({ seq, fullyHeld: seq === 2, lines: coverage.lines }));
+    const open = async (schedule: () => unknown) => {
+      mockOrderApiGet([...SHIPPING_PERMISSION_SETS.sale, ORDER_DELIVERY_BATCH_PERMISSIONS.read], {
+        [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
+        [HISTORY_PATH]: () => [],
+        [COVERAGE_PATH]: () => ({ ...coverage, batches }),
+        [SCHEDULE_PATH]: schedule,
+      });
+      await act(async () => {
+        renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
+      });
+      const region = await card();
+      await within(region).findByText("HCM01");
+      return region;
+    };
+
+    it("lịch giao phía trên đã ghi → dòng Kho xuất không ghi lại", async () => {
+      const region = await open(() => apiSchedule());
+      expect(within(region).queryByText("Theo đợt giao")).not.toBeInTheDocument();
+    });
+
+    it("lịch giao không tải được → dòng Kho xuất ghi thay", async () => {
+      const region = await open(() => {
+        throw new ApiError(500, "INTERNAL_ERROR", "boom");
+      });
+      expect(await within(region).findByText("Theo đợt giao")).toBeInTheDocument();
+      expect(within(region).getByText("Đợt 1")).toBeInTheDocument();
+      expect(within(region).getByText("Đợt 2")).toBeInTheDocument();
+    });
   });
 });
 

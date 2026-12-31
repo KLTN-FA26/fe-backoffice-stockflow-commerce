@@ -9,9 +9,6 @@ export const QUOTE_FORM_PRICING_LABELS = {
   fromCartons: (cartons: string) => `Từ ${cartons} thùng`,
   /** A verdict this screen does not know yet: the send decides. */
   unknownVerdict: "Kiểm khi gửi",
-  price: {
-    noSuggestion: "Chưa có giá đề xuất",
-  },
   summary: {
     notReady: (count: number) => `${count} dòng chưa có giá vốn`,
     /** A plate fee the BE cannot decide (`plateFees[].decision` NOT_READY) at the last save. */
@@ -20,7 +17,6 @@ export const QUOTE_FORM_PRICING_LABELS = {
   plate: {
     floor: (amount: string) => `Sàn ${amount}`,
     blankTakesFloor: "Trống = giá sàn",
-    notCharged: "Không thu phí khuôn",
   },
   send: {
     notReadyTitle: "Chưa gửi được: thiếu giá",
@@ -39,12 +35,6 @@ export const QUOTE_FORM_PRICING_LABELS = {
     /** A making not in the plate price list yet: the price is set there, not on the plate set. */
     openPlatePrices: "Mở bảng giá khuôn",
   },
-  /** The header's price fact of a draft that cannot be sent for want of a cost. */
-  headerNotReady: "Chưa đủ giá vốn",
-  /** The header's price fact while a plate fee the quote needs is not entered (owner 21/12): never "Đạt". */
-  headerPlateFeeMissing: "Chưa đủ dữ liệu",
-  /** Its tooltip. */
-  headerPlateFeeMissingTitle: "Chưa nhập phí khuôn",
   /** Fallbacks by code when the BE sends no Vietnamese sentence (it normally does: messages_vi). */
   errors: {
     QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá nên chưa gửi được.",
