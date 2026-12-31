@@ -8,6 +8,7 @@ export const DESIGN_ARTWORK_LABELS = {
   pictureAlt: (name: string) => `Ảnh xem trước ${name}`,
   noPicture: "Chưa có ảnh xem trước.",
   loading: "Đang dựng bản xem 2D / 3D…",
+  modelLoading: "Đang tải mô hình 3D…",
   canvas: "Thiết kế của khách trên model 3D. Kéo để xoay, cuộn để phóng to.",
   /** docs 12 §4.4 bước 13: 3D chỉ để xem vị trí và bố cục, không phải màu in thật. */
   modelNote:

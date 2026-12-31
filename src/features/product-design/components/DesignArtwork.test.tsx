@@ -97,7 +97,7 @@ describe("DesignArtwork", () => {
   it("the picture can be looked at while the file is still being drawn", async () => {
     vi.mocked(readArtwork).mockReturnValue(new Promise(() => undefined));
     const { user } = open();
-    expect(await screen.findByRole("status", { name: /Đang dựng/ })).toBeVisible();
+    expect(await screen.findByText("Đang dựng bản xem 2D / 3D…")).toBeVisible();
     await user.click(screen.getByRole("tab", { name: "Ảnh khách gửi" }));
     expect(screen.getByText("Ảnh stage")).toBeVisible();
   });
