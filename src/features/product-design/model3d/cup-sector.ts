@@ -3,7 +3,7 @@
 import { MODEL3D_LIMITS } from "@/constants/numbers";
 
 import type { CupModel } from "./model-types";
-import type { RectMm } from "./surface-types";
+import type { PrintSurface, RectMm } from "./surface-types";
 
 /**
  * The cup body (a truncated cone) unrolled into an annular sector (spec §4.3). Radii are measured
@@ -37,11 +37,12 @@ export function straightBandOf(model: CupModel): { widthMm: number; heightMm: nu
   };
 }
 
-/** Width of the body's print at the surface, i.e. the `u` that α = 2π maps to; `printedWidthMm` of the storefront's `viewer3d/cup-mesh.ts`. */
-export function printedWidthMm(model: CupModel, surface: { kind: "rect" | "sector" }): number {
-  if (surface.kind === "rect") return Math.PI * model.topDiameterMm;
-  const sector = cupSector(model);
-  return sector.sweepRad * sector.midRadiusMm;
+/**
+ * Width of a cup body's print at its surface, i.e. the `u` that α = 2π maps to: the top circumference of a straight cup,
+ * the middle one of a tapered cup, whichever form its artwork has.
+ */
+export function printedWidthMm(surface: Pick<PrintSurface, "uRange">): number {
+  return surface.uRange[1] - surface.uRange[0];
 }
 
 export function cupSector(model: CupModel): CupSector {

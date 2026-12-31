@@ -12,7 +12,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { findPrintObjects } from "../../model3d/find-print-meshes";
 import { loadGlb } from "../../model3d/load";
 import { cup12oz } from "../../model3d/test-support/fixtures";
-import { buildPrintView, undoPrintView } from "./print-view";
+import { buildPrintView, gridLayer, undoPrintView } from "./print-view";
 
 import type { CupModel } from "../../model3d/model-types";
 import type { GridPainter } from "./print-view";
@@ -52,7 +52,13 @@ beforeAll(() => {
 });
 
 const build = (tree: Object3D, paint: GridPainter = blank) =>
-  buildPrintView({ root: tree, parts: PARTS, template: cup12oz, model: MODEL, paint });
+  buildPrintView({
+    root: tree,
+    parts: PARTS,
+    template: cup12oz,
+    model: MODEL,
+    layer: gridLayer(paint),
+  });
 
 describe("buildPrintView on the sample cup", () => {
   it("adds one mesh for BODY, with UVs inside the unit square, and a canvas for it", () => {
@@ -153,7 +159,7 @@ describe("buildPrintView on the sample cup", () => {
       parts: PARTS,
       template: cup12oz,
       model: MODEL,
-      paint: blank,
+      layer: gridLayer(blank),
     });
     expect(view.shown).toEqual([]);
     expect(view.failures).toEqual([]);

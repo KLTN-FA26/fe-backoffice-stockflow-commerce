@@ -7,6 +7,7 @@ import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { DesignReviewDetail } from "..";
 import { designKeys } from "../queries";
+import { pictureOnly } from "./artwork-slot";
 import {
   ARTIFACTS,
   CUSTOMER,
@@ -60,7 +61,11 @@ function detailRoutes(design: unknown = PENDING_DESIGN): RouteTable {
 
 function openDetail(role: TestRole, post: RouteTable = {}, design?: unknown, search = "") {
   const api = mockApi(role, { get: detailRoutes(design), post });
-  const view = renderScreen(<DesignReviewDetail id={DESIGN_ID} />, role, search);
+  const view = renderScreen(
+    <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+    role,
+    search,
+  );
   return Object.assign(api, { view });
 }
 
@@ -216,7 +221,7 @@ describe("Màn quyết định", () => {
       },
     });
     const { client } = renderScreen(
-      <DesignReviewDetail id={DESIGN_ID} />,
+      <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
       "PRODUCTION_COORDINATOR",
     );
     const user = userEvent.setup();
@@ -340,7 +345,10 @@ describe("Màn quyết định", () => {
         },
       ]);
     const api = mockApi("PRODUCTION_COORDINATOR", { get: routes });
-    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    renderScreen(
+      <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+      "PRODUCTION_COORDINATOR",
+    );
 
     // Lịch sử là mục (bảng) hiện thẳng dưới phần đang duyệt — không còn tab "Yêu cầu báo giá" (BE PR #560)
     const history = await screen.findByRole("region", { name: "Lịch sử" });
@@ -396,7 +404,10 @@ describe("Màn quyết định", () => {
         }),
       },
     });
-    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    renderScreen(
+      <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+      "PRODUCTION_COORDINATOR",
+    );
     const user = userEvent.setup();
     // Bản mới nhất mỗi loại, trừ ảnh xem trước (đã hiện ở khối "Xem trước"): file mô tả thiết kế và file đặc tả thiết kế
     const current = within(await currentFiles());
@@ -439,7 +450,10 @@ describe("Màn quyết định", () => {
       },
     });
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    renderScreen(
+      <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+      "PRODUCTION_COORDINATOR",
+    );
     const user = userEvent.setup();
     const printRow = within(await currentFiles())
       .getByText("print_ready.pdf")
@@ -483,7 +497,10 @@ describe("File đã gửi — bản đã duyệt", () => {
         [`${detailUrl}/artifacts`]: () => [instruction, ...ARTIFACTS],
       },
     });
-    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    renderScreen(
+      <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+      "PRODUCTION_COORDINATOR",
+    );
     const panel = await filesPanel();
     const fromCustomer = within(await within(panel).findByRole("region", { name: "Khách gửi" }));
     expect(fromCustomer.getByText("print_ready.pdf")).toBeInTheDocument();

@@ -13,6 +13,7 @@ import { DesignReviewDetail } from "..";
 import { decisionBody } from "../decision-body";
 import { approvePrintIssues, toApproveConfirm } from "../schemas-approve";
 import { roundProgress } from "../selectors";
+import { pictureOnly } from "./artwork-slot";
 import {
   ARTIFACTS,
   CUSTOMER,
@@ -198,7 +199,10 @@ function openDetail(design: unknown, post: Record<string, () => unknown> = {}) {
     },
     post,
   });
-  renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+  renderScreen(
+    <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+    "PRODUCTION_COORDINATOR",
+  );
   return api;
 }
 

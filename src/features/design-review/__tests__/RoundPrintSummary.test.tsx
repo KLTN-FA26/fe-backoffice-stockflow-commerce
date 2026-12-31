@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ReviewRoundDetail } from "..";
+import { noDialog } from "./artwork-slot";
 import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN } from "./fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -71,7 +72,10 @@ function open(summary: () => unknown) {
       [`/design-projects/${PROJECT_ID}/print-summary`]: summary,
     },
   });
-  renderScreen(<ReviewRoundDetail roundId={ROUND_ID} />, "PRODUCTION_COORDINATOR");
+  renderScreen(
+    <ReviewRoundDetail roundId={ROUND_ID} artworkOf={noDialog} />,
+    "PRODUCTION_COORDINATOR",
+  );
 }
 
 describe("Tổng hợp in theo dự án", () => {

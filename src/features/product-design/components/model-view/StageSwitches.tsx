@@ -1,9 +1,11 @@
-import { Grid3x3, Package, PackageOpen } from "lucide-react";
+import { Grid3x3 } from "lucide-react";
 import { cn } from "cn";
 
 import { MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
 
 import { Button } from "@/components/ui/button";
+
+import { LidButton } from "./LidButton";
 
 /** What shows on the stage, over its top edge: a box's lid open or closed, and the numbered grid on or off. */
 export function StageSwitches({
@@ -20,21 +22,9 @@ export function StageSwitches({
   lidOpen: boolean;
   onLid: () => void;
 }) {
-  const LidIcon = lidOpen ? Package : PackageOpen;
   return (
     <div className="absolute top-2 right-2 flex flex-wrap justify-end gap-2">
-      {canOpen && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="bg-bg-surface/90 backdrop-blur-sm"
-          onClick={onLid}
-        >
-          <LidIcon aria-hidden className="size-3.5" />
-          {lidOpen ? LABELS.lidClose : LABELS.lidOpen}
-        </Button>
-      )}
+      {canOpen && <LidButton open={lidOpen} onToggle={onLid} />}
       <Button
         type="button"
         variant="outline"

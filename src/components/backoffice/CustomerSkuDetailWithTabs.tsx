@@ -15,14 +15,16 @@ import { SkuLastSold } from "@/features/customer-history";
 import { CustomerSkuDetail } from "@/features/customer-sku";
 import { SkuMovementsSection, SkuStockSections } from "@/features/inventory";
 
+import { SkuDesignFiles, SkuDesignViewer } from "./design-artwork/SkuDesignSlots";
+
 import type { CustomerSkuItem, CustomerSkuTab } from "@/features/customer-sku";
 
 const L = CUSTOMER_SKU_PAGE_LABELS.detail;
 
 /**
  * Lớp ghép chi tiết SKU khách: tồn kho, giá vốn và giá đã bán là của module khác nên đưa vào đây dưới dạng tab
- * (feature-architecture.md). Tab chỉ có khi người xem đọc được dữ liệu của nó — không gửi request rồi mới ẩn; UI-only,
- * Backend phải re-check.
+ * (feature-architecture.md); bản 2D / 3D và file thiết kế cũng vậy. Tab chỉ có khi người xem đọc được dữ liệu của nó —
+ * không gửi request rồi mới ẩn; UI-only, Backend phải re-check.
  */
 export function CustomerSkuDetailWithTabs({ id }: { id: string }) {
   const can = usePermissionChecker();
@@ -61,5 +63,12 @@ export function CustomerSkuDetailWithTabs({ id }: { id: string }) {
     ];
     return tabs.filter((tab): tab is CustomerSkuTab => tab !== false);
   };
-  return <CustomerSkuDetail id={id} tabsOf={tabsOf} />;
+  return (
+    <CustomerSkuDetail
+      id={id}
+      tabsOf={tabsOf}
+      viewerOf={(item) => <SkuDesignViewer item={item} />}
+      filesOf={(item) => <SkuDesignFiles item={item} />}
+    />
+  );
 }

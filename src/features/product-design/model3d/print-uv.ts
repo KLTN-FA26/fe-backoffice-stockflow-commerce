@@ -86,7 +86,7 @@ export function printGeometry(
   // vertex's absolute world position against the model, never from the mesh's own extent.
   let uvOfVertex: (p: Vector3, alpha: number) => [number, number];
   if (model.kind === "parametric-cup") {
-    const widthMm = printedWidthMm(model, surface);
+    const widthMm = printedWidthMm(surface);
     const slantMm = Math.hypot(model.heightMm, (model.topDiameterMm - model.bottomDiameterMm) / 2);
     uvOfVertex = (p, alpha) => toUv((alpha / TAU) * widthMm, slantMm * (1 - p.y / model.heightMm));
   } else {

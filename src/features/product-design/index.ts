@@ -8,6 +8,10 @@ export {
   printConfigBody,
   savePrintConfig,
 } from "./api";
+export { DesignArtwork } from "./components/DesignArtwork";
+export type { DesignArtworkProps } from "./components/DesignArtwork";
+export { DesignArtworkDialog } from "./components/DesignArtworkDialog";
+export type { DesignSteps } from "./components/DesignArtworkDialog";
 export { PrintConfigSection } from "./components/PrintConfigSection";
 export type { PrintConfigSectionProps } from "./components/PrintConfigSection";
 export { ModelFileMismatchError, printConfigErrorMessage } from "./errors";

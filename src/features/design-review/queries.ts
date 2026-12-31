@@ -30,6 +30,8 @@ export const designKeys = {
   detail: (id: string) => [...designKeys.design(id), "detail"] as const,
   history: (id: string) => [...designKeys.design(id), "history"] as const,
   artifacts: (id: string) => [...designKeys.design(id), "artifacts"] as const,
+  assets: (id: string) => [...designKeys.design(id), "assets"] as const,
+  sourceFiles: (id: string) => [...designKeys.design(id), "source-files"] as const,
   preflight: (id: string, artifactId: string) =>
     [...designKeys.design(id), "preflight", artifactId] as const,
   link: (id: string, artifactId: string) => [...designKeys.design(id), "link", artifactId] as const,

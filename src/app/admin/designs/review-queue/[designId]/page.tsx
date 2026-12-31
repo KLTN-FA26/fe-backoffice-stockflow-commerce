@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 
-import { DesignReviewDetail } from "@/features/design-review";
-
+import { DesignReviewWithArtwork } from "@/components/backoffice/design-artwork/DesignReviewWithArtwork";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 export default async function DesignReviewDetailPage({
@@ -10,7 +9,7 @@ export default async function DesignReviewDetailPage({
   const { designId } = await params;
   return (
     <Suspense fallback={<PageSkeleton variant="detail" />}>
-      <DesignReviewDetail id={designId} />
+      <DesignReviewWithArtwork id={designId} />
     </Suspense>
   );
 }

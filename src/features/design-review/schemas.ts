@@ -81,8 +81,34 @@ export const designArtifactDtoSchema = z.object({
   storedAt: z.string(),
   checksum: z.string(),
   documentChecksum: omittedOrNull(z.string()),
+  /** Chỉ khi bản còn chờ Sale / Điều phối: thiết kế, cấu hình in hoặc quy tắc in đã đổi sau khi file này được gửi. */
+  outdated: omittedOrNull(z.boolean()),
 });
 export const designArtifactListSchema = z.array(designArtifactDtoSchema);
+
+/** `DesignAssetResponse`: ảnh khách tải lên bản thiết kế. `inLayout` false = tải lên nhưng không đặt vào bản vẽ. */
+export const designAssetListSchema = z.array(
+  z.object({
+    assetId: z.string(),
+    originalName: z.string(),
+    contentType: z.string(),
+    sizeBytes: z.number(),
+    storedAt: z.string(),
+    inLayout: omittedOrNull(z.boolean()),
+  }),
+);
+
+/** `DesignSourceFileResponse`: file nguồn (AI, PDF, EPS, SVG, CDR) khách đính kèm; `assetId` = ảnh dựng từ file đó. */
+export const designSourceFileListSchema = z.array(
+  z.object({
+    sourceFileId: z.string(),
+    assetId: omittedOrNull(z.string()),
+    format: z.string(),
+    originalName: z.string(),
+    sizeBytes: z.number(),
+    storedAt: z.string(),
+  }),
+);
 
 /** `DesignPreflightResponse.java:9-12`. */
 export const designPreflightDtoSchema = z.object({

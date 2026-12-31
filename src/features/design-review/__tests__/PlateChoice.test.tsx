@@ -21,6 +21,7 @@ import {
   platePriceOf,
   toPlateChoice,
 } from "../schemas-plate";
+import { pictureOnly } from "./artwork-slot";
 import {
   ARTIFACTS,
   CUSTOMER,
@@ -215,7 +216,10 @@ function openDetail(options: unknown, post: Record<string, () => unknown> = {}) 
     },
     post,
   });
-  renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+  renderScreen(
+    <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+    "PRODUCTION_COORDINATOR",
+  );
   return api;
 }
 

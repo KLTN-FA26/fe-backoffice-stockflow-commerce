@@ -122,6 +122,8 @@ export const ROLE_PERMISSIONS = {
     "sales-quotes:READ",
     "sales-orders:VIEW_PAGE",
     "sales-orders:READ",
+    // V20270428000100 (docs 01 §4.8): ảnh bản thiết kế đã duyệt trên SKU khách.
+    "design-snapshots:READ",
     "design-designs:VIEW_PAGE",
     "design-designs:READ",
     "design-quote-requests:VIEW_PAGE",
@@ -161,6 +163,8 @@ export const ROLE_PERMISSIONS = {
     "product-print-methods:READ",
     "product-print-methods:CREATE",
     "product-print-methods:UPDATE",
+    // V20270428000100 (docs 01 §4.8): ảnh bản thiết kế đã duyệt trên SKU khách.
+    "design-snapshots:READ",
     "design-designs:VIEW_PAGE",
     "design-designs:READ",
     "design-designs:APPROVE",

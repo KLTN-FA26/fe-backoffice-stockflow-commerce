@@ -1,29 +1,20 @@
 import { DESIGN_REVIEW_LABELS } from "@/constants";
 
-import { SignedFilePreview } from "@/components/backoffice/SignedFilePreview";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 
-import { DESIGN_DETAIL_LABELS as L, PREVIEW_CONTENT_TYPE } from "../copy";
+import { DESIGN_DETAIL_LABELS as L } from "../copy";
 
-import type { Design } from "@/features/design-review/types";
+import type { ReactNode } from "react";
 
 /**
- * Ảnh xem trước khách gửi (`previewUrl`, link ký ngắn hạn). BO không dựng 3D từ bố cục của khách — ảnh xem trước + file in
- * PDF + mô tả thiết kế là đủ để duyệt. Câu "màu in thật có thể khác" luôn hiện (module 12).
+ * Bản xem trước của thiết kế: 3D / 2D dựng từ file khách gửi, hoặc ảnh khách gửi (docs 12 §4.4 bước 13). Phần dựng hình
+ * thuộc module cấu hình in nên lớp ghép (`components/backoffice/design-artwork`) đưa vào. Câu "màu in thật có thể khác"
+ * luôn hiện (module 12).
  */
-export function DesignPreview({ design, onRefresh }: { design: Design; onRefresh: () => void }) {
+export function DesignPreview({ children }: { children: ReactNode }) {
   return (
     <DetailPanel title={L.preview} description={DESIGN_REVIEW_LABELS.colorDisclaimer}>
-      {design.previewUrl ? (
-        <SignedFilePreview
-          url={design.previewUrl}
-          contentType={PREVIEW_CONTENT_TYPE}
-          alt={`Ảnh xem trước ${design.name}`}
-          onRefresh={onRefresh}
-        />
-      ) : (
-        <p className="text-ink-tertiary text-[0.8125rem]">{L.noPreview}</p>
-      )}
+      {children}
     </DetailPanel>
   );
 }
