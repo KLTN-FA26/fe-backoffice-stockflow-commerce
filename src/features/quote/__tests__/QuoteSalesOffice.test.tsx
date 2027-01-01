@@ -1,4 +1,4 @@
-import { configure, screen, within } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -96,7 +96,7 @@ describe("Quote detail — next step and send confirmation (S03-1)", () => {
       get: { [detailUrl]: () => priced, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    expect(await screen.findByText("Sẵn sàng gửi")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
     expect(screen.queryByText("Còn thiếu giá / phí")).toBeNull();
   });
 

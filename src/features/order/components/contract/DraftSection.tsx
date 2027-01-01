@@ -1,57 +1,50 @@
-import { SectionProgress, SectionStep } from "@/components/shared/SectionProgress";
+import { SectionProgress } from "@/components/shared/SectionProgress";
 
 import { draftSectionId } from "../../contract-draft";
 
-import { SuggestedMark } from "./SuggestedMark";
+import { ContractPart } from "./ContractPart";
 
 import type { ReactNode } from "react";
 import type { ContractDraftSection } from "../../contract-draft";
 
+/** What the title bar of a part says about its fields as they stand. */
+export interface DraftSectionState {
+  /** How many reasons of "Còn thiếu để gửi" point here; `null` = not known (the BE has not answered). */
+  missing?: number | null;
+}
+
 /**
- * Một phần của form soạn hợp đồng, theo thứ tự làm (kế hoạch 2 bước 2): Lịch giao → Thanh toán → Điều khoản → Người ký.
- * Mỗi phần đánh số như các phần của form báo giá, kèm "✓ Xong" / "Còn thiếu n" theo câu trả lời của BE
- * (`send-readiness`). Form nằm trong thẻ Hợp đồng nên phần không có khung riêng (B14): một vạch hết bề ngang thẻ ngăn nó
- * với phần trước. `id` là đích cuộn khi một lý do "Còn thiếu để gửi" chỉ vào phần này mà không vào một ô cụ thể.
+ * One part of the contract being written. Only what is still missing is flagged: a complete part says nothing. Its id is
+ * where a reason of "Còn thiếu để gửi" scrolls to when it points at the part and not at one field.
  */
 export function DraftSection({
   section,
-  step,
   title,
-  suggested = false,
   missing = null,
-  children,
+  mark,
   actions,
-}: {
+  children,
+}: DraftSectionState & {
   section: ContractDraftSection;
-  step: number;
   title: string;
-  /** Còn là giá trị điền sẵn khi lập, chưa ai sửa → thẻ "Gợi ý". */
-  suggested?: boolean;
-  /** Số lý do "Còn thiếu để gửi" chỉ vào phần này; `null` = chưa biết (BE chưa trả lời). */
-  missing?: number | null;
-  children: ReactNode;
+  /** One more tag beside the title ("Khác chuẩn"). */
+  mark?: ReactNode;
   actions?: ReactNode;
+  children: ReactNode;
 }) {
-  const id = draftSectionId(section);
   return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      className="border-border-default -mx-4 min-w-0 scroll-mt-20 space-y-4 border-t px-4 pt-5 first:border-t-0 first:pt-0"
+    <ContractPart
+      id={draftSectionId(section)}
+      title={title}
+      marks={
+        <>
+          {!!missing && <SectionProgress missing={missing} />}
+          {mark}
+        </>
+      }
+      actions={actions}
     >
-      <div className="flex min-h-7 items-center justify-between gap-3">
-        <h3
-          id={`${id}-title`}
-          className="text-ink-primary flex flex-wrap items-center gap-2 text-sm font-semibold"
-        >
-          <SectionStep step={step} />
-          {title}
-          {suggested && <SuggestedMark />}
-          <SectionProgress missing={missing} />
-        </h3>
-        {actions}
-      </div>
       {children}
-    </section>
+    </ContractPart>
   );
 }

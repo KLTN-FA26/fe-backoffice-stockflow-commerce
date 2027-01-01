@@ -7,7 +7,7 @@ import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 import { contractDraft, contractOrderDto, contractSent } from "../__fixtures__/contract";
 import { mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
 import { toOrder } from "../api";
-import { OrderContractSection } from "../components/contract/OrderContractSection";
+import { ContractSectionScreen } from "../__fixtures__/contract-section";
 import { OrderResolveHoldAction } from "../components/OrderStatusActions";
 import { orderDtoSchema } from "../schemas";
 
@@ -38,7 +38,7 @@ function contractView(sent: boolean) {
     }),
   });
   renderOrderScreen(
-    <OrderContractSection
+    <ContractSectionScreen
       order={toOrder(orderDtoSchema.parse(dto))}
       can={(code) => permissions.includes(code)}
     />,

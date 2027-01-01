@@ -83,20 +83,18 @@ async function openDialog(list: () => unknown = () => messages) {
   });
   const user = userEvent.setup();
   const card = await screen.findByRole("region", { name: "Lịch giao" });
-  await user.click(
-    within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[1] as HTMLElement,
-  );
+  await user.click(within(card).getAllByRole("button", { name: "Dời hạn giao" })[1] as HTMLElement);
   return { user, get, post, dialog: await screen.findByRole("dialog") };
 }
 
 async function fillRest(user: User, dialog: HTMLElement) {
-  await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
+  await pickDate(user, within(dialog).getByLabelText(/^Hạn giao mới/), inDays(43));
   await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
   await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách nhắn đồng ý");
 }
 
 const submitButton = (dialog: HTMLElement) =>
-  within(dialog).getByRole("button", { name: "Dời cửa sổ giao" });
+  within(dialog).getByRole("button", { name: "Dời hạn giao" });
 const chooseMessageKind = (user: User, dialog: HTMLElement) =>
   user.click(within(dialog).getByRole("radio", { name: "Tin nhắn của khách" }));
 

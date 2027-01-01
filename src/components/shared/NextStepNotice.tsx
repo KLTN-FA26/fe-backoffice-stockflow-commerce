@@ -39,7 +39,8 @@ export function NextStepNotice({
               {actor && <span className="font-semibold">{actor}: </span>}
               {text}
             </p>
-            {action && <div className="shrink-0">{action}</div>}
+            {/* A small button is taller than the sentence: it may not push the sentence off the icon's line */}
+            {action && <div className="-my-1 shrink-0">{action}</div>}
           </div>
         ))}
       </section>

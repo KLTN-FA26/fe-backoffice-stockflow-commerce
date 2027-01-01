@@ -8,7 +8,8 @@ import {
 } from "@/constants";
 import { HANDOVER_GRANT_MAX_PAGE_SIZE, PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { liveGrantOf, useHandoverGrants } from "@/lib/references/handover-grants";
-import { CodeText } from "@/components/shared/CodeText";
+import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DocumentTable } from "@/components/shared/DocumentTable";
 
 import { ridersOfBatch } from "../../delivery-failure-display";
 import { mayHaveDeliveryFailures } from "../../delivery-failure-lifecycle";
@@ -16,23 +17,22 @@ import { useOrderDeliveryFailures } from "../../delivery-failure-queries";
 import { isWindowMovable } from "../../delivery-window-rules";
 import { useDeliverySchedule } from "../../queries";
 
+import { scheduleColumns } from "./delivery-schedule-columns";
 import { DeliveryBatchRow } from "./DeliveryBatchRow";
 import { DeliveryWindowAction } from "./DeliveryWindowAction";
 import { HandoverGrantAction } from "./HandoverGrantAction";
 
 import type { PermissionCode } from "@/lib/auth";
+import type { DeliveryBatch } from "../../delivery-batch-api";
 import type { OrderBatchFlowSlot } from "../../flow-slot";
 import type { Order } from "../../types";
 
 interface DeliverySchedulePanelProps {
   order: Pick<Order, "orderId" | "orderNumber" | "status" | "shipments" | "holdReason">;
   can: (code: PermissionCode) => boolean;
-  /** Liên kết của đợt (chuyến xe / lô giao / kế hoạch) — nút split ở đầu thẻ đợt. */
+  /** Liên kết của đợt (chuyến xe / lô giao / kế hoạch), dưới trạng thái của đợt. */
   batchFlowSlot?: OrderBatchFlowSlot;
 }
-
-const SECTION =
-  "border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)";
 
 /** Một trang lớn nhất BE cho (200): đủ mọi đợt của một đơn, kể cả các lần đã huỷ. */
 const GRANTS_PER_ORDER = HANDOVER_GRANT_MAX_PAGE_SIZE;
@@ -58,68 +58,67 @@ export function DeliverySchedulePanel({ order, can, batchFlowSlot }: DeliverySch
     enabled: canRead && can(ORDER_PERMISSIONS.read) && mayHaveDeliveryFailures(order),
   });
   if (!canRead || query.isPending) return null;
-  if (query.isError) {
-    return (
-      <section aria-label={L.title} className={SECTION}>
-        <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
-        <p className="text-ink-tertiary text-xs">{L.failed}</p>
-      </section>
-    );
-  }
+  if (query.isError) return <DetailPanel title={L.title} description={L.failed} />;
   const { batches, contractNumber } = query.data;
   if (batches.length === 0) return null;
   const ordered = [...batches].sort((a, b) => a.seq - b.seq);
+  const grantOf = (batch: DeliveryBatch) =>
+    liveGrantOf(grants.data?.items, batch.batchId, batch.payment?.handoverGrantId);
+  // A column without a single value stays away: no payment terms on the order, no batch left to move
+  const shows = {
+    payment: ordered.some((batch) => batch.payment || grantOf(batch)),
+    move: canMove && ordered.some(isWindowMovable),
+  };
   return (
-    <section aria-label={L.title} className={SECTION}>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
-        {contractNumber && (
-          <span className="text-ink-tertiary text-xs">
-            <CodeText>{L.contract(contractNumber)}</CodeText>
-          </span>
-        )}
-      </div>
-      <ul className="divide-border-default divide-y">
-        {ordered.map((batch) => {
-          const movable = isWindowMovable(batch);
-          const grant = liveGrantOf(
-            grants.data?.items,
-            batch.batchId,
-            batch.payment?.handoverGrantId,
-          );
-          return (
-            <DeliveryBatchRow
-              key={batch.batchId}
-              batch={batch}
-              riders={ridersOfBatch(failures.data ?? [], batch.batchId)}
-              action={
-                <>
-                  <HandoverGrantAction
-                    orderId={order.orderId}
-                    batch={batch}
-                    grant={grant}
-                    granted={batch.payment?.handoverGranted === true}
-                    grantable={batch.payment?.handoverGrantable === true}
-                    open={movable}
-                    canUpdate={canMove}
-                  />
-                  {canMove && movable ? (
-                    <DeliveryWindowAction order={order} batch={batch} batches={ordered} />
-                  ) : null}
-                </>
-              }
-              flow={batchFlowSlot?.({
-                orderId: order.orderId,
-                status: order.status,
-                batchId: batch.batchId,
-                batchSeq: batch.seq,
-              })}
-              lockedHint={canMove && !movable ? L.lockedHint : null}
-            />
-          );
-        })}
-      </ul>
-      {!canMove && <p className="text-ink-tertiary mt-3 text-xs">{L.readOnly}</p>}
-    </section>
+    <DetailPanel
+      flush
+      title={L.title}
+      description={
+        <>
+          {contractNumber && <span>{L.contract(contractNumber)}</span>}
+          {contractNumber && !canMove && " · "}
+          {!canMove && <span>{L.readOnly}</span>}
+        </>
+      }
+    >
+      <DocumentTable
+        caption={L.title}
+        columns={scheduleColumns(shows)}
+        minWidth={shows.payment ? "min-w-[62rem]" : "min-w-[44rem]"}
+      >
+        {ordered.map((batch) => (
+          <DeliveryBatchRow
+            key={batch.batchId}
+            batch={batch}
+            shows={shows}
+            riders={ridersOfBatch(failures.data ?? [], batch.batchId)}
+            grantAction={
+              <HandoverGrantAction
+                orderId={order.orderId}
+                batch={batch}
+                grant={grantOf(batch)}
+                granted={batch.payment?.handoverGranted === true}
+                grantable={batch.payment?.handoverGrantable === true}
+                open={isWindowMovable(batch)}
+                canUpdate={canMove}
+              />
+            }
+            moveAction={
+              isWindowMovable(batch) ? (
+                <DeliveryWindowAction order={order} batch={batch} batches={ordered} />
+              ) : (
+                L.lockedHint
+              )
+            }
+            flow={batchFlowSlot?.({
+              orderId: order.orderId,
+              status: order.status,
+              batchId: batch.batchId,
+              batchSeq: batch.seq,
+            })}
+          />
+        ))}
+      </DocumentTable>
+    </DetailPanel>
   );
 }

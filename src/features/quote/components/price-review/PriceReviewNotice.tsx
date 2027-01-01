@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { NextInQueue } from "@/components/backoffice/NextInQueue";
 import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
 
+import { quoteNextStep } from "../detail/QuoteNextStep";
 import { EditQuoteLink } from "../detail/strip-parts";
 import { useNextPriceReview } from "./usePriceDecision";
 
@@ -21,7 +22,8 @@ const N = QUOTE_PRICE_REVIEW_LABELS.notice;
  * - waiting: nothing here — the header and the lifecycle say so, and "Giá gửi duyệt" (`PriceReviewFacts`) has who, when
  *   and the deadline;
  * - approved: who, when, and the manager's note only when they chose to show it to Sales (the BE leaves `note` null
- *   otherwise) — the approval sent the quote to the customer, so the way on is the chat (`action`);
+ *   otherwise) — the approval sent the quote to the customer, so it says until when their answer is awaited, and the way
+ *   on is the chat (`action`);
  * - rejected: who, when, why — the draft is Sales' again: edit and send again (a new review), "Sửa báo giá";
  * - withdrawn: when — the same way back.
  * `decidedHere`: the manager has just answered on this page, so the strip also opens the next quote waiting for them.
@@ -66,6 +68,7 @@ export function PriceReviewNotice({
       return (
         <NoticeStrip tone="positive" action={actions}>
           {N.approved(decidedBy, decidedAt)}
+          {quote.status === "SENT" && ` ${quoteNextStep(quote)}`}
           {note}
         </NoticeStrip>
       );

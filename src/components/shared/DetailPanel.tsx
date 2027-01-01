@@ -58,30 +58,34 @@ export function DetailPanel({
         <div className="flex min-w-0 items-center gap-2">
           {step !== undefined && <SectionStep step={step} />}
           <div className="min-w-0">
-            {/* One section-title pattern across pages: 14px/600 ink, the count as "Tên (n)"; the step number badge marks a
-                numbered form section. */}
-            <h2 className="text-ink-primary text-sm font-semibold">
-              {title}
-              {/* A real space before the count, outside the span: the heading reads "Dòng hàng (1)", not "Dòng hàng(1)" */}
-              {count !== undefined && (
-                <>
-                  {" "}
-                  <span className="text-ink-tertiary font-normal tabular-nums">{`(${count})`}</span>
-                </>
-              )}
-            </h2>
+            {/* The state belongs to the title, so it stands on the title's line and not halfway down to the description */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {/* One section-title pattern across pages: 14px/600 ink, the count as "Tên (n)"; the step number badge marks
+                  a numbered form section. */}
+              <h2 className="text-ink-primary text-sm font-semibold">
+                {title}
+                {/* A real space before the count, outside the span: the heading reads "Dòng hàng (1)", not "Dòng hàng(1)" */}
+                {count !== undefined && (
+                  <>
+                    {" "}
+                    <span className="text-ink-tertiary font-normal tabular-nums">{`(${count})`}</span>
+                  </>
+                )}
+              </h2>
+              {progress}
+            </div>
             {description && <p className="text-ink-secondary mt-0.5 text-xs">{description}</p>}
           </div>
-          {progress}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </header>
-      {/* flush: khung panel đã bao bảng, nên `DataTable` bên trong bỏ khung riêng (không khung lồng khung, B14) */}
+      {/* flush: khung panel đã bao bảng, nên `DataTable` bên trong bỏ khung riêng (không khung lồng khung, B14); ô ngoài
+          cùng lấy lề của panel để cột đầu thẳng với tiêu đề */}
       {hasBody && (
         <div
           className={
             flush
-              ? "*:data-[slot=data-table]:rounded-none *:data-[slot=data-table]:border-0 *:data-[slot=data-table]:shadow-none"
+              ? "*:data-[slot=data-table]:rounded-none *:data-[slot=data-table]:border-0 *:data-[slot=data-table]:shadow-none [&_[data-slot=data-table]_tr>*:first-child]:pl-4 [&_[data-slot=data-table]_tr>*:last-child]:pr-4"
               : "p-4"
           }
         >

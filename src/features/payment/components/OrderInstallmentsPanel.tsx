@@ -95,7 +95,8 @@ export function OrderInstallmentsPanel({ orderId, contractLineOf }: OrderInstall
       ...(anyReduced(plan.installments) ? [] : (["reduced"] as const)),
     ],
     contractLineOf,
-  ).map((column) => ({ ...column, sortable: false }));
+    // A handful of rows that fit the page: nothing to sort, no first column to hold on to
+  ).map((column) => ({ ...column, sortable: false, sticky: undefined }));
 
   return (
     <div className="space-y-5">
@@ -131,7 +132,7 @@ export function OrderInstallmentsPanel({ orderId, contractLineOf }: OrderInstall
 function totalsRow(plan: OrderInstallments): Partial<Record<string, ReactNode>> | undefined {
   const totals = installmentTotals(plan);
   if (!totals || plan.installments.length < 2) return undefined;
-  const money = (amount: number) => <MoneyCell amount={amount} currency={plan.currency} />;
+  const money = (amount: number) => <MoneyCell amount={amount} currency={plan.currency} plain />;
   return {
     installment: totals.partial ? L.totalsLive : L.totals,
     amount: money(totals.amount),

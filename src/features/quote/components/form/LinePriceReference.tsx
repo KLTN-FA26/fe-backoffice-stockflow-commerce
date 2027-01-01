@@ -1,172 +1,142 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CircleDashed,
-  CircleHelp,
-  CircleMinus,
-  RotateCw,
-} from "lucide-react";
+import { RotateCw } from "lucide-react";
 
-import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS as L } from "@/constants/labels-quote-form-pricing";
 import { PRICE_CHECK_LABELS as C } from "@/constants/labels-quote-price-check";
-import { PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
 
 import { localizedServerErrorMessage } from "@/lib/api/error-message";
-import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 
-import { StatusTag } from "@/components/shared/StatusTag";
 import { Button } from "@/components/ui/button";
 
-import { LINE_BOX } from "./line-cell-classes";
+import { LINE_FIGURE, LINE_SUB } from "./line-cell-classes";
+import { TierVerdict } from "./LineVerdictText";
 
-import type { PriceCheckVerdict } from "@/constants/quote-costing";
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { PriceCheckTierResponse } from "../../types";
 import type { LinePriceCheck } from "./useLinePriceCheck";
 
-/** Icon of each verdict beside its words (WCAG 1.4.1: never colour alone). */
-const ICON: Record<PriceCheckVerdict, LucideIcon> = {
-  AT_OR_ABOVE_SUGGESTED: CheckCircle2,
-  DISCRETION: CircleMinus,
-  BELOW_FLOOR: AlertTriangle,
-  NO_COST: CircleHelp,
-  COST_EXPIRED: CircleHelp,
-  BELOW_LOWEST_BREAK: CircleHelp,
-  NOT_PRICED: CircleDashed,
-};
-
-const MUTED = "text-ink-tertiary";
-const dash = <span className={MUTED}>—</span>;
-
-/** One break's chip: the BE's verdict, its tone, the cost's last day in the title. An unknown verdict reads neutral. */
-export function PriceCheckChip({ tier }: { tier: PriceCheckTierResponse }) {
-  if (tier.verdict === "UNKNOWN")
-    return <StatusTag className="text-xs">{L.unknownVerdict}</StatusTag>;
-  const Icon = ICON[tier.verdict];
-  const text = PRICE_CHECK_VERDICT_LABELS[tier.verdict];
-  return (
-    <StatusTag tone={PRICE_CHECK_VERDICT_TONES[tier.verdict]} className="text-xs">
-      <Icon className="size-3" aria-hidden="true" />
-      <span
-        title={
-          tier.costValidUntil ? `${C.costValidUntil} ${formatDate(tier.costValidUntil)}` : undefined
-        }
-      >
-        {text}
-      </span>
-    </StatusTag>
-  );
-}
-
 /**
- * A break's rows stacked; the first sits on the input's line (`LINE_BOX`). A line has one price now (HOP-DONG-API
- * 2026-12-18 §6.7); "Từ N thùng" shows only for an old line that still answers several breaks.
+ * The breaks of a line, one under the other. A line has one price now (HOP-DONG-API 2026-12-18 §6.7), standing on the
+ * input's line; "Từ N thùng" shows only for an old line that still answers several breaks.
  */
 function TierRows({
   tiers,
-  render,
-  align = "right",
+  price,
+  under,
 }: {
   tiers: readonly PriceCheckTierResponse[];
-  render: (tier: PriceCheckTierResponse) => ReactNode;
-  align?: "right" | "left";
+  price: (tier: PriceCheckTierResponse) => number | null | undefined;
+  under?: (tier: PriceCheckTierResponse) => ReactNode;
 }) {
   const several = tiers.length > 1;
   return (
-    <ul className="space-y-0.5">
-      {tiers.map((tier) => (
-        <li
-          key={tier.cartons}
-          className={cn(
-            LINE_BOX,
-            "flex-col justify-center gap-0",
-            align === "right" ? "items-end" : "items-start",
-          )}
-        >
-          {several && (
-            <span className="text-ink-tertiary text-[0.6875rem]">
-              {L.fromCartons(formatNumber(tier.cartons))}
+    <ul className={cn("text-ink-secondary text-right", several && "space-y-1 py-1.5")}>
+      {tiers.map((tier) => {
+        const value = price(tier);
+        return (
+          <li key={tier.cartons}>
+            {several && (
+              <span className={cn(LINE_SUB, "block")}>
+                {L.fromCartons(formatNumber(tier.cartons))}
+              </span>
+            )}
+            <span className={several ? "block tabular-nums" : LINE_FIGURE}>
+              {value == null ? "—" : formatMoney(value, "VND")}
             </span>
-          )}
-          {render(tier)}
-        </li>
-      ))}
+            {under?.(tier)}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-const money = (value: number | null | undefined) =>
-  value == null ? dash : <span className="tabular-nums">{formatMoney(value, "VND")}</span>;
+const dash = <span className={cn(LINE_FIGURE, "text-ink-tertiary")}>—</span>;
+
+/** Without a band the BE's verdict says why (no cost, a cost that ran out), not how the price typed stands. */
+const hasBand = (tier: PriceCheckTierResponse) =>
+  tier.floorCartonPrice != null || tier.suggestedCartonPrice != null;
+
+/**
+ * The BE's verdict on the price typed (`QuoteFloorCheck`, Sales' view — never "dưới giá vốn"), right under that price. An
+ * old line checked at several breaks has a verdict per break: they stand beside the breaks (`SuggestedCell`).
+ */
+export function PriceVerdict({ check }: { check: LinePriceCheck }) {
+  const only = check.tiers?.length === 1 ? check.tiers[0] : null;
+  // The last band still stands when the next check fails; its verdict on the price typed since does not.
+  const verdict = only && check.status !== "error" && hasBand(only) ? only : null;
+  return (
+    <p
+      aria-live="polite"
+      className={cn("text-right leading-4", check.status === "stale" && "opacity-60")}
+    >
+      {verdict && <TierVerdict tier={verdict} />}
+    </p>
+  );
+}
 
 /** "Giá sàn" of each break, per carton, as the BE sent it; "—" without a band. */
 export function FloorCell({ check }: { check: LinePriceCheck }) {
-  if (!check.tiers) return <span className={cn(LINE_BOX, "justify-end")}>{dash}</span>;
+  if (!check.tiers) return dash;
   return (
     <div className={cn(check.status === "stale" && "opacity-60")}>
-      <TierRows tiers={check.tiers} render={(tier) => money(tier.floorCartonPrice)} />
+      <TierRows tiers={check.tiers} price={(tier) => tier.floorCartonPrice} />
     </div>
   );
 }
 
-/** "Giá đề xuất" of each break, per carton, as the BE sent it. */
-export function SuggestedCell({ check }: { check: LinePriceCheck }) {
-  if (!check.tiers) return <span className={cn(LINE_BOX, "justify-end")}>{dash}</span>;
+/** The check failed: why, in the title, and the way to ask again. */
+function RetryButton({ check }: { check: LinePriceCheck }) {
+  const why = localizedServerErrorMessage(check.error, {}, C.failed);
   return (
-    <div className={cn(check.status === "stale" && "opacity-60")}>
-      <TierRows tiers={check.tiers} render={(tier) => money(tier.suggestedCartonPrice)} />
-    </div>
+    <span role="alert" className={LINE_FIGURE}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-7 gap-1 px-2 text-xs"
+        title={why}
+        aria-label={`${why}. ${C.retry}`}
+        onClick={check.retry}
+      >
+        <RotateCw className="size-3" aria-hidden="true" />
+        {C.retry}
+      </Button>
+    </span>
   );
 }
 
 /**
- * The line's "Kiểm giá" cell: the verdict (BE `QuoteFloorCheck`, Sales' view — never "dưới giá vốn"); checking /
- * kept-while-rechecking / failed states. A cost that expired is the accountant's to extend (§6.4), not asked from here.
+ * "Giá đề xuất" of each break as the BE sent it, and under it the way to take it (`action`), or why there is none. A cost
+ * that expired is the accountant's to extend (§6.4), not asked from here.
  */
-export function VerdictCell({ check }: { check: LinePriceCheck }) {
-  if (check.status === "idle" && !check.tiers) return <span className={LINE_BOX}>{dash}</span>;
-  if (check.status === "error") {
-    const why = localizedServerErrorMessage(check.error, {}, C.failed);
-    return (
-      <span role="alert" className={cn(LINE_BOX, "gap-1")}>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1 px-2 text-xs"
-          title={why}
-          aria-label={`${why}. ${C.retry}`}
-          onClick={check.retry}
-        >
-          <RotateCw className="size-3" aria-hidden="true" />
-          {C.retry}
-        </Button>
-      </span>
-    );
-  }
-  if (!check.tiers)
-    return (
-      <p role="status" className={cn(LINE_BOX, "text-ink-secondary text-xs")}>
+export function SuggestedCell({ check, action }: { check: LinePriceCheck; action?: ReactNode }) {
+  const failed = check.status === "error";
+  if (!check.tiers) {
+    if (failed) return <RetryButton check={check} />;
+    return check.status === "idle" ? (
+      dash
+    ) : (
+      <p role="status" className={cn(LINE_FIGURE, "text-ink-secondary text-xs")}>
         {C.checking}
       </p>
     );
+  }
+  const stale = check.status === "stale";
+  const several = check.tiers.length > 1;
   return (
-    <div
-      className={cn("min-w-0", check.status === "stale" && "opacity-60")}
-      aria-busy={check.status === "stale"}
-      aria-live="polite"
-    >
+    <div className={cn(stale && "opacity-60")} aria-busy={stale} aria-live="polite">
       <TierRows
         tiers={check.tiers}
-        align="left"
-        render={(tier) => <PriceCheckChip tier={tier} />}
+        price={(tier) => tier.suggestedCartonPrice}
+        under={(tier) => !failed && (several || !hasBand(tier)) && <TierVerdict tier={tier} />}
       />
+      {action}
+      {failed && <RetryButton check={check} />}
     </div>
   );
 }

@@ -5,6 +5,8 @@ export const CONTRACT_ESIGN_PERMISSIONS = {
   signature: "sales-contract-signatures:APPROVE",
 } as const;
 export const CONTRACT_ESIGN_LIMITS = {
+  /** BE `ContractDraft`: at most 20 delivery batches, at most 20 installments. */
+  batches: 20,
   specialTerms: 4000,
   penaltyPercent: 8,
   quantityTolerancePercent: 10,

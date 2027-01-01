@@ -43,6 +43,26 @@ const POSITION_WORDS = [
   "owner",
 ] as const;
 
+type Signer = SalesContract["sellerSigner"];
+type Party = SalesContract["seller"];
+
+/**
+ * Both sides sign through the representative the head of the contract already names, on nobody else's authority and with
+ * nothing odd about it: the signers then add nothing to the page.
+ */
+export function signedByRepresentatives(contract: SalesContract): boolean {
+  const same = (signer: Signer, party: Party) =>
+    !!signer?.name &&
+    signer.name === party.representative &&
+    (signer.title || null) === (party.representativeTitle || null) &&
+    !signer.authorizationRef;
+  return (
+    same(contract.sellerSigner, contract.seller) &&
+    same(contract.buyerSigner, contract.buyer) &&
+    !contract.signerWarnings?.length
+  );
+}
+
 const plain = (text: string) =>
   text
     .normalize("NFD")

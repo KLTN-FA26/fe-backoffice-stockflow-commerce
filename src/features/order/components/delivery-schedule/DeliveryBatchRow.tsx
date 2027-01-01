@@ -1,94 +1,85 @@
+import { cn } from "cn";
+
 import { DELIVERY_FAILURE_CASE_LABELS, DELIVERY_SCHEDULE_LABELS as L } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
+import { DOC_CELL, DOC_GROUP_CLASS } from "@/components/shared/DocumentTable";
 
-import { formatWindowRange, isWindowMoved } from "../../delivery-window-rules";
-
+import { BatchCartons, BatchDeadline } from "./DeliveryBatchCells";
 import { DeliveryBatchPayment } from "./DeliveryBatchPayment";
 import { DeliveryBatchStateBadge } from "./DeliveryBatchStateBadge";
 import { WindowChangeHistory } from "./WindowChangeHistory";
 
 import type { ReactNode } from "react";
 import type { DeliveryBatch } from "../../delivery-batch-api";
-
-const CHIP = "rounded-[var(--r-sm)] px-1.5 py-0.5 text-xs font-medium";
+import type { ScheduleColumnsShown } from "./delivery-schedule-columns";
 
 /**
- * Một đợt giao (docs 17 §4.5, §5.5): trạng thái hiển thị do hệ thống tính, cửa sổ giao HIỆU LỰC (kèm cửa sổ hợp đồng khi
- * đã dời), cờ trễ, thùng theo SKU (đã giữ / cần), lịch sử dời. `action` là nút "Dời cửa sổ giao" do panel quyết (gate
- * theo quyền + trạng thái). Cột "Thanh toán của đợt" (HOP-DONG-API-2 §C6 BS1) chỉ khi BE gửi `payment`.
+ * Một đợt giao (docs 17 §4.5, §5.5) trên một hàng của lịch giao: trạng thái do hệ thống tính (kèm lệnh xuất kho, liên kết
+ * tới chuyến xe / lô giao), hạn giao HIỆU LỰC (kèm hạn theo hợp đồng khi đã dời, cờ trễ), thùng theo SKU, "Thanh toán của
+ * đợt" (HOP-DONG-API-2 §C6 BS1, chỉ khi BE gửi `payment`) với việc cho giao trước ngay dưới, và nút dời hạn ở cuối hàng.
+ * Lịch sử dời của đợt đứng ngay dưới hàng của nó.
  */
 export function DeliveryBatchRow({
   batch,
+  shows,
   riders = [],
-  action,
+  grantAction,
+  moveAction,
   flow,
-  lockedHint,
 }: {
   batch: DeliveryBatch;
+  shows: ScheduleColumnsShown;
   /** Phiếu nhập hàng hoàn của các ca giao kèm đợt này (D58, §2.E mục 5). */
   riders?: readonly string[];
-  action: ReactNode;
-  /** Nút split liên kết của đợt (chuyến xe / lô giao / kế hoạch); vắng = không có đích. */
+  /** Cho giao trước / huỷ cho phép (K5): câu trả lời cho "Đang chặn bàn giao" nên đứng cùng ô. */
+  grantAction: ReactNode;
+  /** Nút dời hạn giao, hoặc chữ nói đợt này không dời được nữa. */
+  moveAction: ReactNode;
+  /** Liên kết của đợt (chuyến xe / lô giao / kế hoạch); vắng = không có đích. */
   flow?: ReactNode;
-  /** Lý do không dời được (đã bàn giao…), chỉ truyền cho người có quyền dời. */
-  lockedHint: string | null;
 }) {
-  const moved = isWindowMoved(batch);
+  const columnCount = 3 + Number(shows.payment) + Number(shows.move);
   return (
-    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-ink-primary text-[0.8125rem] font-semibold">{L.batch(batch.seq)}</h3>
-        <DeliveryBatchStateBadge state={batch.state} />
-        {batch.late && (
-          <span
-            title={L.lateHint}
-            className={`${CHIP} text-danger bg-[color-mix(in_srgb,var(--danger)_12%,transparent)]`}
-          >
-            {L.late}
+    <tbody className={DOC_GROUP_CLASS}>
+      <tr>
+        <th scope="row" className={cn(DOC_CELL.td, "text-left font-normal")}>
+          <span className="text-ink-primary block font-semibold">{L.batch(batch.seq)}</span>
+          <span className="mt-1 block">
+            <DeliveryBatchStateBadge state={batch.state} />
           </span>
-        )}
-        {moved && <span className={`${CHIP} bg-bg-muted text-ink-secondary`}>{L.moved}</span>}
-        <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <span className={DOC_CELL.sub}>
+            {batch.releasedAt ? L.released(formatDateTime(batch.releasedAt)) : L.notReleased}
+          </span>
+          {riders.length > 0 && (
+            <span className={DOC_CELL.sub}>
+              {DELIVERY_FAILURE_CASE_LABELS.riders(riders.join(", "))}
+            </span>
+          )}
           {flow}
-          {action}
-        </span>
-      </div>
-      <div className="text-[0.8125rem]">
-        <span className="text-ink-tertiary">{L.window}: </span>
-        <span className="text-ink-primary tabular-nums">
-          {formatWindowRange(batch.windowStart, batch.windowEnd)}
-        </span>
-        {moved && (
-          <span className="text-ink-tertiary block text-xs tabular-nums">
-            {L.contractWindow(
-              formatWindowRange(batch.contractWindowStart, batch.contractWindowEnd),
-            )}
-          </span>
+        </th>
+        <td className={cn(DOC_CELL.td, "tabular-nums")}>
+          <BatchDeadline batch={batch} />
+        </td>
+        <td className={DOC_CELL.td}>
+          <BatchCartons lines={batch.lines} />
+        </td>
+        {shows.payment && (
+          <td className={DOC_CELL.td}>
+            {batch.payment && <DeliveryBatchPayment batch={batch} payment={batch.payment} />}
+            <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">{grantAction}</div>
+          </td>
         )}
-        <span className="text-ink-tertiary block text-xs tabular-nums">
-          {batch.releasedAt ? L.released(formatDateTime(batch.releasedAt)) : L.notReleased}
-        </span>
-        {riders.length > 0 && (
-          <span className="text-ink-secondary block text-xs">
-            {DELIVERY_FAILURE_CASE_LABELS.riders(riders.join(", "))}
-          </span>
+        {shows.move && (
+          <td className={cn(DOC_CELL.td, "text-ink-tertiary text-right text-xs")}>{moveAction}</td>
         )}
-      </div>
-      {batch.lines.length > 0 ? (
-        <ul aria-label={L.cartonsHeader} className="text-ink-secondary space-y-0.5 text-xs">
-          {batch.lines.map((line) => (
-            <li key={line.orderLineId} className="flex justify-between gap-3">
-              <span className="font-[family-name:var(--font-mono)]">{line.sku ?? "—"}</span>
-              <span className="tabular-nums">{L.cartons(line.heldCartons, line.cartons)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-ink-tertiary text-xs">{L.noLines}</p>
+      </tr>
+      {batch.windowChanges.length > 0 && (
+        <tr>
+          <td colSpan={columnCount} className="px-4 pb-3">
+            <WindowChangeHistory changes={batch.windowChanges} />
+          </td>
+        </tr>
       )}
-      {batch.payment && <DeliveryBatchPayment batch={batch} payment={batch.payment} />}
-      {lockedHint && <p className="text-ink-tertiary text-xs">{lockedHint}</p>}
-      <WindowChangeHistory changes={batch.windowChanges} />
-    </li>
+    </tbody>
   );
 }

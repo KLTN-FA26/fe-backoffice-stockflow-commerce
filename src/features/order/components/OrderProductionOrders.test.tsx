@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ORDER_LINE_TABLE_LABELS, PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
+import { PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
+import { ORDER_DOCUMENT_LABELS } from "@/constants/labels-order-document";
 import { ApiError } from "@/lib/api/error";
 
 import { apiOrder } from "../__fixtures__/order";
@@ -237,9 +238,7 @@ describe("OrderDetail — Đơn sản xuất theo dòng in (docs 17 §4.3)", () 
     expect(screen.queryByText(/production-orders:READ/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thử lại" })).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(
-        screen.queryByRole("columnheader", { name: ORDER_LINE_TABLE_LABELS.production }),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByText(ORDER_DOCUMENT_LABELS.lines.noProduction)).not.toBeInTheDocument(),
     );
   });
 
@@ -253,12 +252,7 @@ describe("OrderDetail — Đơn sản xuất theo dòng in (docs 17 §4.3)", () 
     expect(screen.queryByText("Không xem được đơn sản xuất")).not.toBeInTheDocument();
     expect(screen.queryByText(/production-orders:READ/)).not.toBeInTheDocument();
     expect(productionCalls(get)).toHaveLength(0);
-    expect(screen.queryByText(/Chưa có đơn sản xuất/)).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("columnheader", { name: ORDER_LINE_TABLE_LABELS.production }),
-      ).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByText(/Chưa có đơn sản xuất/)).not.toBeInTheDocument());
   });
 
   it("đơn chỉ hàng sẵn → không gọi API đơn sản xuất, không thông báo", async () => {

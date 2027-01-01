@@ -15,13 +15,14 @@ import { renderWithProviders } from "@/test/render";
 
 import { contractDraft } from "../../__fixtures__/contract";
 import { contractAction } from "../../__fixtures__/contract-action";
+import { ContractActionsScreen } from "../../__fixtures__/contract-actions";
 import { contractEsignActions, contractEsignBlocker } from "../../sales-contract-esign-rules";
 import { toContractDraftBody, toContractForm } from "../../sales-contract-form";
 import { salesContractDtoSchema } from "../../sales-contract-schemas";
 
-import { ContractActions } from "./ContractActions";
-import { ContractInspectionBadges } from "./ContractSignaturePanel";
-import { ContractTermsEditor } from "./ContractTermsEditor";
+import { ContractInspectionBadges } from "./ContractInspectionBadges";
+import { ContractSignersFields } from "./ContractSignersFields";
+import { ContractTermsFields } from "./ContractTermsFields";
 import { ContractTermsSummary } from "./ContractTermsSummary";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -42,14 +43,10 @@ function renderEsign(
   blocked: { owner?: string; amendment?: string } = {},
 ) {
   renderWithProviders(
-    <ContractActions
+    <ContractActionsScreen
       contract={contract}
       can={can}
       actions={[]}
-      onEdit={vi.fn()}
-      onSigned={vi.fn()}
-      dialog={null}
-      setDialog={vi.fn()}
       owner={{ blockedReason: blocked.owner ?? null, ownerName: null, refresh: vi.fn() }}
       amendmentBlocked={blocked.amendment ?? null}
     />,
@@ -60,7 +57,12 @@ function Editor() {
   const form = useForm<ContractFormValues, unknown, ContractFormOutput>({
     defaultValues: toContractForm(draft, []),
   });
-  return <ContractTermsEditor form={form} standardTerms={draft.standardTerms} />;
+  return (
+    <>
+      <ContractTermsFields form={form} standardTerms={draft.standardTerms} />
+      <ContractSignersFields form={form} parties={draft} />
+    </>
+  );
 }
 
 describe("Contract terms and signing controls", () => {
@@ -77,7 +79,8 @@ describe("Contract terms and signing controls", () => {
   });
   it("shows effective defaults while preserving a zero override", () => {
     renderWithProviders(<ContractTermsSummary contract={{ ...draft, penaltyPercent: 0 }} />);
-    for (const value of ["0", "5", "6"]) expect(screen.getByText(value)).toBeInTheDocument();
+    for (const value of ["0%", "5%", "6 tháng"])
+      expect(screen.getByText(value)).toBeInTheDocument();
     expect(screen.queryByText(L.default)).not.toBeInTheDocument();
   });
   it.each(["UNREADABLE", "FUTURE_KIND", undefined])(
@@ -215,7 +218,7 @@ describe("Live round 2: effective contract terms", () => {
     const values = toContractForm(contract, []);
     function Terms() {
       const form = useForm<ContractFormValues>({ defaultValues: values });
-      return <ContractTermsEditor form={form} standardTerms={contract.standardTerms} />;
+      return <ContractTermsFields form={form} standardTerms={contract.standardTerms} />;
     }
     renderWithProviders(<Terms />);
     const fields = ["penaltyPercent", "quantityTolerancePercent", "warrantyMonths"] as const;

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { quoteDtoSchema } from "../schemas";
 import { QUOTE_ACCEPTED, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
-import { QuoteFeeRows } from "../components/detail/QuoteFeeRows";
+import { QuoteItemsTable } from "../components/sheet/QuoteItemsTable";
 
 const check = (over: Record<string, unknown> = {}) => ({
   sku: SKU,
@@ -40,8 +40,8 @@ const priceCheck = (plateFees: unknown[], snapshot = false) => ({
   plateFees,
 });
 const show = (quote: object) => {
-  render(<QuoteFeeRows quote={quoteDtoSchema.parse(quote)} />);
-  return within(screen.getByRole("table", { name: "Các dòng phí" }));
+  render(<QuoteItemsTable quote={quoteDtoSchema.parse(quote)} />);
+  return within(screen.getByRole("table", { name: "Các dòng báo giá" }));
 };
 
 describe("phần việc khuôn trên dòng phí báo giá", () => {
@@ -52,7 +52,8 @@ describe("phần việc khuôn trên dòng phí báo giá", () => {
       priceCheck: priceCheck([check()]),
     });
     const row = fees.getByText("Làm mới 3 bản × 500.000 ₫").closest("tr");
-    expect(row).toHaveTextContent(SKU);
+    // Under its product, in the same group
+    expect(row?.closest("tbody")).toHaveTextContent(SKU);
     expect(row).toHaveTextContent("1.500.000");
     // The amount is the row's own: not said again beside the work
     expect(fees.queryByText(/=/)).toBeNull();

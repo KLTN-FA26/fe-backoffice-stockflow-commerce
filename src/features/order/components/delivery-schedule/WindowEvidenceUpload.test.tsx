@@ -84,23 +84,21 @@ async function openDialog(
   await renderWf4Detail(WF4_PERMISSION_SETS.sales, { [SCHEDULE_PATH]: schedule });
   const user = userEvent.setup(options);
   const card = await screen.findByRole("region", { name: "Lịch giao" });
-  await user.click(
-    within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[1] as HTMLElement,
-  );
+  await user.click(within(card).getAllByRole("button", { name: "Dời hạn giao" })[1] as HTMLElement);
   return { user, post, put, dialog: await screen.findByRole("dialog") };
 }
 
 type User = ReturnType<typeof userEvent.setup>;
 
 async function fillRest(user: User, dialog: HTMLElement) {
-  await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
+  await pickDate(user, within(dialog).getByLabelText(/^Hạn giao mới/), inDays(43));
   await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
   await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách gửi email");
 }
 
 const fileInput = (dialog: HTMLElement) => within(dialog).getByLabelText("Tệp bằng chứng");
 const submitButton = (dialog: HTMLElement) =>
-  within(dialog).getByRole("button", { name: "Dời cửa sổ giao" });
+  within(dialog).getByRole("button", { name: "Dời hạn giao" });
 
 // Các khối được kiểm nằm ở tab "delivery" của trang chi tiết đơn (`OrderDetailTabs`)
 openOrderDetailTabInFile("delivery");

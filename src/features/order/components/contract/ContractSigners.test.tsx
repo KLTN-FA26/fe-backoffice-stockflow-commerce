@@ -13,7 +13,7 @@ import { salesContractDtoSchema } from "../../sales-contract-schemas";
 import { signingPending, titleLooksLikeName } from "../../sales-contract-signers";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -46,7 +46,7 @@ const draft = {
 function renderSection(contract: () => unknown, extra: Record<string, () => unknown> = {}) {
   mockOrderApiGet(SALES, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => SALES.includes(code);
-  return renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  return renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
 }
 
 afterEach(() => {
@@ -104,9 +104,75 @@ describe("người ký hợp đồng (F7 / L14)", () => {
       buyerSigner: { name: "Văn Minh", title: "Hoàng Minh" },
       signerWarnings: [{ field: "buyerSigner.title", code: "TITLE_LOOKS_LIKE_NAME" }],
     }));
+    const buyer = await screen.findByRole("region", { name: "Người ký Bên mua" });
+    expect(within(buyer).getByText("Chức vụ trông giống tên người, kiểm lại")).toBeInTheDocument();
     expect(
-      await screen.findByText("Bên mua: Chức vụ trông giống tên người, kiểm lại"),
+      within(screen.getByRole("region", { name: "Người ký Bên bán" })).queryByText(/kiểm lại/),
+    ).toBeNull();
+  });
+});
+
+describe("the signers of a draft, beside the representatives its head already names", () => {
+  const signers = {
+    sellerSigner: { name: "Trần Quốc An", title: "Giám đốc" },
+    buyerSigner: { name: "Lê Văn Minh", title: "Tổng giám đốc" },
+  };
+  const parts = () => screen.queryAllByRole("region", { name: /^Người ký/ });
+
+  it("are left out while both sides sign through their representative", async () => {
+    renderSection(() => ({ ...draft, ...signers }));
+    expect(await screen.findByRole("heading", { name: "Hợp đồng" })).toBeInTheDocument();
+    expect(parts()).toHaveLength(0);
+  });
+
+  it.each([
+    ["somebody else signs", { name: "Phạm Thu Hà", title: "Phó Giám đốc" }],
+    [
+      "the same person signs on an authorization",
+      { ...signers.sellerSigner, authorizationRef: "UQ-01" },
+    ],
+  ])("are said when %s", async (_case, sellerSigner) => {
+    renderSection(() => ({ ...draft, ...signers, sellerSigner }));
+    const seller = await screen.findByRole("region", { name: "Người ký Bên bán" });
+    expect(within(seller).getByText(sellerSigner.name)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["under another title", { signerName: "Lê Văn Minh", signerTitle: "Phó Tổng giám đốc" }],
+    ["by somebody else", { signerName: "Phạm Thu Hà", signerTitle: "Tổng giám đốc" }],
+  ])("a signature given %s says who signed, and as what", async (_case, signature) => {
+    renderSection(() => ({ ...draft, ...signers, status: "CUSTOMER_SIGNED" }), {
+      [`${PATH}/signatures`]: () => ({
+        customer: { ...signature, signedAt: "2099-11-20T03:00:00Z" },
+        company: null,
+      }),
+    });
+    const buyer = await screen.findByRole("region", { name: "Người ký Bên mua" });
+    expect(await within(buyer).findByText("Người đã ký")).toBeInTheDocument();
+    expect(
+      within(buyer).getByText(`${signature.signerName} · ${signature.signerTitle}`),
     ).toBeInTheDocument();
+  });
+
+  it("a signature that says what the contract says is not told twice", async () => {
+    renderSection(() => ({ ...draft, ...signers, status: "CUSTOMER_SIGNED" }), {
+      [`${PATH}/signatures`]: () => ({
+        customer: {
+          signerName: "Lê Văn Minh",
+          signerTitle: "Tổng giám đốc",
+          signedAt: "2099-11-20T03:00:00Z",
+        },
+        company: null,
+      }),
+    });
+    const buyer = await screen.findByRole("region", { name: "Người ký Bên mua" });
+    expect(await within(buyer).findByText(/^Đã ký /)).toBeInTheDocument();
+    expect(within(buyer).queryByText("Người đã ký")).toBeNull();
+  });
+
+  it("are said once the contract is out: that is where the signatures go", async () => {
+    renderSection(() => ({ ...draft, ...signers, status: "SENT", signingPending: true }));
+    expect(await screen.findByRole("region", { name: "Người ký Bên bán" })).toBeInTheDocument();
   });
 });
 
@@ -152,8 +218,7 @@ describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
         throw new Error("down");
       },
     });
-    const block = await screen.findByRole("region", { name: /Hợp đồng/ });
-    expect(await within(block).findByText(/Còn thiếu: cửa sổ giao/)).toBeInTheDocument();
-    expect(within(block).queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();
+    expect(await screen.findByText(/Còn thiếu: hạn giao/)).toBeInTheDocument();
+    expect(screen.queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();
   });
 });

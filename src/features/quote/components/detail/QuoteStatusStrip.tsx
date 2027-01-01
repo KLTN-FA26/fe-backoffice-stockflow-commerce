@@ -1,58 +1,52 @@
 "use client";
 
-import { FileSignature } from "lucide-react";
 import Link from "next/link";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { QUOTE_PERMISSIONS } from "@/constants";
 
 import { useDecidedHere } from "@/hooks/use-decided-here";
+import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
-import { formatMoney } from "@/lib/format/money";
 
-import { isExpired, lastChangeRequest, sendBlockReason } from "@/features/quote/selectors";
-import { mergeAskBlock } from "@/features/quote/supplement-selectors";
+import {
+  displayTotals,
+  isExpired,
+  lastChangeRequest,
+  sendBlockReason,
+} from "@/features/quote/selectors";
+import { mergeAskBlock, mergeAsksOnPage } from "@/features/quote/supplement-selectors";
 
 import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
 import { Button } from "@/components/ui/button";
 
-import { MONO } from "../copy";
+import { reviewOnStrip } from "../price-review/price-review-view";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
+import { ConvertedOrderStrip } from "./ConvertedOrderStrip";
 import { usePlateFeeFixLink } from "./PlateFeeFixLink";
-import { draftNeedsPriceApproval, quoteNextStep } from "./QuoteNextStep";
+import { draftNeedsPriceApproval, quoteNextStep, readyToSend } from "./QuoteNextStep";
 import { WithdrawnText } from "./QuoteNotices";
 import {
   ChatLink,
   EditQuoteLink,
   LINK_BUTTON,
   NewQuoteLink,
-  PRIMARY_LINK_BUTTON,
   useWaitingConversation,
 } from "./strip-parts";
 
 import type { Quote } from "@/features/quote/types";
 
 /**
- * Whether the latest price review of the revision on screen (14 BR-10) still says something: it waits, it was approved, or
- * it is why the draft is back in Sales' hands. One rejected or withdrawn on a quote sent since is history, as in
- * `priceReviewView`: that quote waits on its customer, and the strip says so.
- */
-function hasPriceReviewNotice(quote: Quote): boolean {
-  const review = quote.priceReview;
-  if (!review || review.revision !== quote.revision) return false;
-  if (review.outcome === "PENDING") return quote.priceReviewPending;
-  return review.outcome === "APPROVED" || quote.status === "DRAFT";
-}
-
-/**
  * Dải thông báo DUY NHẤT của trang báo giá (GIAO-DIEN §2.2; Fiori message strip: một dải mỗi vùng, không xếp chồng). Lấy
  * điều quan trọng nhất theo thứ tự: yêu cầu gộp chờ trả lời > giá vừa được quyết ngay trên trang này (kèm báo giá chờ
  * duyệt kế tiếp) > khách yêu cầu sửa (bản nháp sửa, kèm lý do chặn gửi) > bị chặn gửi > đã tạo đơn > duyệt giá > lý do huỷ
- * > báo giá cũ > bước tiếp theo — mỗi dải có nút đi tiếp khi có việc để làm. `key` theo báo giá.
+ * > báo giá cũ > bước tiếp theo — mỗi dải có nút đi tiếp khi có việc để làm. Nháp chỉ còn việc bấm "Gửi khách" thì người
+ * có nút đó không thấy dải nào. `key` theo báo giá.
  */
 export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const plateFeeFixLink = usePlateFeeFixLink(quote);
   const conversation = useWaitingConversation(quote);
   const decidedHere = useDecidedHere(quote.priceReviewPending);
+  const canSend = useCan(QUOTE_PERMISSIONS.update);
   const draft = quote.status === "DRAFT";
   const ended =
     quote.status === "EXPIRED" ||
@@ -62,6 +56,8 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   // Q7 (owner 2026-12-04): a customer merge ask waiting blocks both sending and approving the prices — it leads the
   // strip, with the way to the ask (this page's, or the base quote's for a supplement).
   const merge = mergeAskBlock(quote);
+  // The ask stands right under this strip with its answers beside it and says so itself: one strip for one matter.
+  if (merge && mergeAsksOnPage(quote)) return null;
   if (merge)
     return (
       <NoticeStrip
@@ -76,7 +72,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
       </NoticeStrip>
     );
   const chatLink = <ChatLink conversationId={conversation?.id} />;
-  if (decidedHere && hasPriceReviewNotice(quote))
+  if (decidedHere && reviewOnStrip(quote))
     return <PriceReviewNotice quote={quote} action={chatLink} decidedHere />;
   const blocked = draft && !quote.priceReviewPending ? sendBlockReason(quote) : null;
   // A plate fee that cannot be decided is settled elsewhere (the plate price list, the plate set), not on the quote.
@@ -87,7 +83,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     </NoticeStripActions>
   );
   // Bản nháp sửa: ý khách là lý do đang sửa, nên đứng đầu dải; lý do chưa gửi được (nếu có) nối ngay dưới.
-  const reason = draft && !hasPriceReviewNotice(quote);
+  const reason = draft && !reviewOnStrip(quote);
   // Flow audit §3.3: nháp Sale thu hồi — lý do thu hồi thay cho ý khách cũ.
   const withdrawn = reason && quote.revisionCause === "SALES_WITHDRAWN";
   const request = reason && !withdrawn ? lastChangeRequest(quote.history) : null;
@@ -125,27 +121,12 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     // Đã tạo đơn đứng trước dải duyệt giá: báo giá đã thành đơn thì việc tiếp theo là hợp đồng của đơn (14 §4.3 bước 8),
     // dải "giá đã được duyệt" của bản này không còn gì để làm nên không được che lối đi đó.
     return (
-      <NoticeStrip
-        tone="positive"
-        action={
-          <NoticeStripActions>
-            <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
-              <Link href={ADMIN_ROUTES.orders.detail(quote.convertedOrder.orderId)}>Mở đơn</Link>
-            </Button>
-            <Button asChild size="sm" className={PRIMARY_LINK_BUTTON}>
-              <Link href={ADMIN_ROUTES.orders.contract(quote.convertedOrder.orderId)}>
-                <FileSignature className="size-3.5" aria-hidden="true" /> Hợp đồng
-              </Link>
-            </Button>
-          </NoticeStripActions>
-        }
-      >
-        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span>,{" "}
-        <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>. Bước tiếp
-        theo: lập và ký hợp đồng trên đơn.
-      </NoticeStrip>
+      <ConvertedOrderStrip
+        order={quote.convertedOrder}
+        accepted={displayTotals(quote)?.total ?? null}
+      />
     );
-  if (hasPriceReviewNotice(quote)) return <PriceReviewNotice quote={quote} action={chatLink} />;
+  if (reviewOnStrip(quote)) return <PriceReviewNotice quote={quote} action={chatLink} />;
   if (quote.cancellationReason)
     return (
       <NoticeStrip tone="danger" action={<NewQuoteLink customerId={quote.customerId} />}>
@@ -154,6 +135,8 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     );
   if (quote.legacy)
     return <NoticeStrip tone="info">Báo giá cũ, chỉ xem. Cần bán: lập báo giá mới.</NoticeStrip>;
+  // Right under the button that sends it, "Sẵn sàng gửi" tells whoever has that button nothing more.
+  if (canSend && readyToSend(quote)) return null;
   return (
     <NoticeStrip
       tone={draftNeedsPriceApproval(quote) ? "warning" : "info"}

@@ -99,7 +99,7 @@ describe("orderNextStep — đơn nháp theo hợp đồng của nó (soát lu�
 describe("orderNextStep — đã xác nhận, theo vai trò người xem", () => {
   it.each([
     // [vai trò, readiness, actor, câu, loại nút]
-    ["sales", NO_WAREHOUSE, "coordinator", "Chờ Điều phối chọn kho xuất.", null],
+    ["sales", NO_WAREHOUSE, "coordinator", "Chọn kho xuất để giữ hàng cho đơn.", null],
     [
       "coordinator",
       NO_WAREHOUSE,
@@ -121,13 +121,7 @@ describe("orderNextStep — đã xác nhận, theo vai trò người xem", () =>
       "Lập đơn sản xuất cho đợt 1, đã giữ 0/20 thùng.",
       "draw-up",
     ],
-    [
-      "sales",
-      SHORT,
-      "coordinator",
-      "Chờ Điều phối lập đơn sản xuất. Đợt 1 mới giữ 0/20 thùng.",
-      null,
-    ],
+    ["sales", SHORT, "coordinator", "Lập đơn sản xuất cho đợt 1, đã giữ 0/20 thùng.", null],
     [
       "warehouse",
       SHORT,
@@ -136,7 +130,7 @@ describe("orderNextStep — đã xác nhận, theo vai trò người xem", () =>
       "release",
     ],
     ["warehouse", FULL, "warehouse", "Đợt 1 đủ hàng (20 thùng), xuất kho được.", "release"],
-    ["sales", FULL, "warehouse", "Đợt 1 đủ hàng, chờ Kho xuất kho.", null],
+    ["sales", FULL, "warehouse", "Đợt 1 đủ hàng, chờ xuất kho.", null],
   ] as const)("%s · %o → %s", (role, ready, actor, text, action) => {
     const step = stepFor(role, "Confirmed", ready);
     expect(step?.actor).toBe(actor);

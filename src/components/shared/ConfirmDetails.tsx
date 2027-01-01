@@ -12,7 +12,9 @@ export type ConfirmFact = readonly [label: string, value: ReactNode];
  * are said here, label beside value. A line without a value is left out.
  */
 export function ConfirmFacts({ facts }: { facts: readonly ConfirmFact[] }) {
-  const shown = facts.filter(([, value]) => value != null && value !== "");
+  const shown = facts.filter(
+    ([, value]) => value != null && value !== "" && typeof value !== "boolean",
+  );
   if (shown.length === 0) return null;
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">

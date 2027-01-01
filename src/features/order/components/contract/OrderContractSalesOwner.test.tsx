@@ -14,7 +14,7 @@ import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -55,7 +55,7 @@ function renderSection(
 ) {
   mockOrderApiGet(permissions, { [PATH]: contract, [OWNER_URL]: ownerRoute });
   const can = (code: PermissionCode) => permissions.includes(code);
-  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
 }
 
 afterEach(() => vi.restoreAllMocks());

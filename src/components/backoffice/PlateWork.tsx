@@ -12,6 +12,8 @@ interface PlateWorkProps {
   work: PlateWorkFacts | null | undefined;
   /** Kèm thành tiền của mỗi lần làm, ở chỗ không có cột tiền bên cạnh. */
   withAmount?: boolean;
+  /** Dòng phụ dưới tên khoản phí: chữ `ink-secondary` như mọi dòng phụ của bảng; việc còn chờ giá vẫn nổi. */
+  quiet?: boolean;
 }
 
 /**
@@ -19,7 +21,7 @@ interface PlateWorkProps {
  * 3 bản", "Làm mới 3 bản · Chưa có giá". Mỗi lần làm một dòng. Chỉ đọc; dùng chung cho yêu cầu xin giá, báo giá, duyệt giá.
  * Cỡ chữ theo chỗ đặt.
  */
-export function PlateWork({ work, withAmount = false }: PlateWorkProps) {
+export function PlateWork({ work, withAmount = false, quiet = false }: PlateWorkProps) {
   if (!work) return null;
   const lines = plateWorkLines(work, withAmount);
   if (lines.length === 0) return null;
@@ -28,7 +30,13 @@ export function PlateWork({ work, withAmount = false }: PlateWorkProps) {
       {lines.map((line) => (
         <li
           key={line.key}
-          className={`tabular-nums ${line.waiting ? "text-warning-ink font-medium" : "text-ink-primary"}`}
+          className={`tabular-nums ${
+            line.waiting
+              ? "text-warning-ink font-medium"
+              : quiet
+                ? "text-ink-secondary"
+                : "text-ink-primary"
+          }`}
         >
           {line.text}
         </li>

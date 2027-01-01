@@ -79,7 +79,7 @@ export const contractFormSchema = z
           path: [...path, "windowEnd"],
           message: "Đến ngày không trước từ ngày",
         });
-      // Đợt sau không có hạn sớm hơn đợt trước (14 BR-23). Lỗi gắn vào ô "Giao chậm nhất" (`windowEnd`, kế hoạch 2 §B).
+      // Đợt sau không có hạn sớm hơn đợt trước (14 BR-23). Lỗi gắn vào ô "Hạn giao" (`windowEnd`, kế hoạch 2 §B).
       if (batch.windowStart && previousStart && batch.windowStart < previousStart)
         ctx.addIssue({
           code: "custom",

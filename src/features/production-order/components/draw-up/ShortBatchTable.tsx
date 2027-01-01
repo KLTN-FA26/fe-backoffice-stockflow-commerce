@@ -3,12 +3,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 
-import {
-  ADMIN_ROUTES,
-  ORDER_SHIPPING_WAREHOUSE_LABELS,
-  PRODUCTION_LABELS,
-  SHORT_BATCH_COLUMNS as C,
-} from "@/constants";
+import { ADMIN_ROUTES, PRODUCTION_LABELS, SHORT_BATCH_COLUMNS as C } from "@/constants";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -120,9 +115,7 @@ export function ShortBatchTable({
         row.shippingWarehouseCode ? (
           <span className={CELL.ref}>{row.shippingWarehouseCode}</span>
         ) : (
-          <span className={CELL.sub}>
-            {row.shippingWarehouseId ? "—" : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none}
-          </span>
+          <span className={CELL.sub}>{row.shippingWarehouseId ? "—" : L.noWarehouse}</span>
         ),
     },
     {

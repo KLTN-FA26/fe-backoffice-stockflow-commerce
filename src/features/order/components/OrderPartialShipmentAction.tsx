@@ -10,7 +10,7 @@ import { partialShipmentSchema } from "../input-schemas";
 import { useDecidePartialShipment } from "../mutations";
 
 import { OrderReasonDialog } from "./OrderReasonDialog";
-import { ORDER_ACTION_BUTTON, useOrderActionDialog } from "./useOrderActionDialog";
+import { useOrderActionDialog } from "./useOrderActionDialog";
 
 import type { Order } from "../types";
 
@@ -27,13 +27,7 @@ export function OrderPartialShipmentAction({ order, next }: { order: ActionOrder
   const L = ORDER_PARTIAL_SHIPMENT_LABELS;
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={dialog.show}
-        className={ORDER_ACTION_BUTTON}
-      >
+      <Button type="button" variant="outline" size="sm" onClick={dialog.show}>
         <Split className="size-3.5" /> {next ? L.allowButton : L.stopButton}
       </Button>
       {dialog.open && (

@@ -1,73 +1,73 @@
 "use client";
 
 import { QUOTE_FEE_LABELS } from "@/constants";
-import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
-import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
-import { PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
-import { formatMoney } from "@/lib/format/money";
-import { PlateWork } from "@/components/backoffice/PlateWork";
-import { StatusTag } from "@/components/shared/StatusTag";
+import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 
-import { FEE_BOX, FEE_TD } from "./fee-cell-classes";
+import { formatMoney } from "@/lib/format/money";
+
+import { PlateWork } from "@/components/backoffice/PlateWork";
+import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
+
+import { LINE_BOX, LINE_CELL, LINE_FIGURE, LINE_SUB_TEXT } from "./line-cell-classes";
 
 import type { PlateFeeCheck } from "@/features/quote/types";
 
 /**
- * What the BE says of a SKU's plate fee (BE `QuoteResponse.PlateFeeCheck`, the quote's live check on a draft): the plates to
- * make and their price (`PlateWork`), the fee's floor (labelled "Sàn", never cost - Sales never read a cost, BR-Q10) and its
- * verdict once one is entered. The decision and the plate set's status are not repeated: the work says both.
+ * First cells of a plate fee's row: what is charged, and the plates to make with their price (`PlateWork`; it says the
+ * decision and the plate set's status, so they are not repeated).
  */
-export function PlateFeeFacts({ check }: { check: PlateFeeCheck }) {
-  const verdict = check.verdict && check.verdict !== "UNKNOWN" ? check.verdict : null;
-  const floor = check.decision === "REQUIRED" ? check.floorAmount : null;
+export function PlateFeeName({ check, sku }: { check?: PlateFeeCheck; sku?: string }) {
   return (
-    <div className="space-y-1 py-1.5 text-xs">
-      <PlateWork work={check} />
-      {(floor !== null || verdict) && (
-        <div className="flex flex-wrap items-center gap-1">
-          {floor !== null && (
-            <span className="text-ink-secondary tabular-nums">
-              {PL.plate.floor(formatMoney(floor, "VND"))}
-            </span>
-          )}
-          {verdict && (
-            <StatusTag tone={PRICE_CHECK_VERDICT_TONES[verdict]}>
-              {PRICE_CHECK_VERDICT_LABELS[verdict]}
-            </StatusTag>
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      <td className={LINE_CELL} />
+      <th scope="row" className={`${LINE_CELL} text-ink-primary text-left font-normal`}>
+        <span className={LINE_BOX}>{QUOTE_FEE_LABELS.PLATE_FEE}</span>
+        {sku && <span className={`${LINE_SUB_TEXT} ${FACT_CODE_CLASS}`}>{sku}</span>}
+        {check && (
+          <div className="text-xs leading-4">
+            <PlateWork work={check} quiet />
+          </div>
+        )}
+      </th>
+    </>
+  );
+}
+
+/**
+ * The fee against its floor, in the goods' own columns: the floor only (never cost - Sales never read a cost, BR-Q10; a
+ * plate fee has no suggested price).
+ */
+export function PlateFeeBand({ check }: { check?: PlateFeeCheck }) {
+  const floor = check?.decision === "REQUIRED" ? check.floorAmount : null;
+  return (
+    <>
+      <td className={LINE_CELL}>
+        {floor != null && (
+          <span className={`${LINE_FIGURE} text-ink-secondary`}>{formatMoney(floor, "VND")}</span>
+        )}
+      </td>
+      <td className={LINE_CELL} />
+    </>
   );
 }
 
 /**
  * A SKU the BE takes no plate fee for on this save - REFUSED (it must not carry one) or NOT_READY with nothing typed
- * (no price, no remake decided or no plate set yet; the send answers 409 QUOTE_PRICING_NOT_READY): a read-only row, no amount box, since the
- * BE refuses or drops what would be typed (`QuoteService.fees`).
+ * (no price, no remake decided or no plate set yet; the send answers 409 QUOTE_PRICING_NOT_READY): a read-only row, no
+ * amount box, since the BE refuses or drops what would be typed (`QuoteService.fees`). A fee that became due after the
+ * last save stands here too, with its floor: the next save adds its line.
  */
 export function PlateCheckRow({ check }: { check: PlateFeeCheck }) {
   return (
     <tr>
-      <th scope="row" className={`${FEE_TD} text-ink-primary text-left font-normal`}>
-        <span className={FEE_BOX}>{QUOTE_FEE_LABELS.PLATE_FEE}</span>
-      </th>
-      <td className={`${FEE_TD} text-ink-tertiary text-right`}>
-        <span className={`${FEE_BOX} justify-end`}>
-          {check.decision === "REFUSED" ? PL.plate.notCharged : "—"}
+      <PlateFeeName check={check} />
+      <td className={LINE_CELL} colSpan={2} />
+      <PlateFeeBand check={check} />
+      <td className={LINE_CELL} />
+      <td className={LINE_CELL}>
+        <span className={`${LINE_FIGURE} text-ink-secondary`}>
+          {check.decision === "REFUSED" ? D.notCharged : "—"}
         </span>
-      </td>
-      <td className={`${FEE_TD} text-ink-tertiary text-right`}>
-        <span className={`${FEE_BOX} justify-end`}>—</span>
-      </td>
-      <td className={`${FEE_TD} text-ink-tertiary text-right`}>
-        <span className={`${FEE_BOX} justify-end`}>—</span>
-      </td>
-      <td className={FEE_TD}>
-        <PlateFeeFacts check={check} />
-      </td>
-      <td className={`${FEE_TD} text-ink-tertiary text-right`}>
-        <span className={`${FEE_BOX} justify-end`}>—</span>
       </td>
     </tr>
   );

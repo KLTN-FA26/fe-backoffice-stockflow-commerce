@@ -1,11 +1,13 @@
 /**
  * Owner decision 2026-12-04 (Q7; BE `pendingMergeAskCount`, 409 `QUOTE_MERGE_ASK_PENDING`): while a customer merge ask
  * waits, the quote is not sent and the Sales Manager does not approve its prices — the buttons are off with the reason,
- * and the strip leads to the ask (this page's, or the base quote's for a supplement). The price review list marks it.
+ * and the ask on the page says it comes first; where the page does not hold it, a strip leads to it (the base quote's for
+ * a supplement). The price review list marks it.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteDetail, QuoteList } from "..";
@@ -67,17 +69,25 @@ function renderDetail(role: "SALES_STAFF" | "SALES_MANAGER", quote: unknown) {
 }
 
 describe("Q7: yêu cầu gộp chờ chặn gửi và duyệt giá", () => {
-  it("Quản lý KD: Duyệt giá tắt kèm lý do; dải thông báo dẫn tới yêu cầu gộp trên trang", async () => {
+  it("Quản lý KD: Duyệt giá tắt kèm lý do; yêu cầu gộp trên trang tự nói phải trả lời trước, một dải duy nhất", async () => {
     renderDetail("SALES_MANAGER", { ...PENDING, pendingMergeAsks: [ASK], pendingMergeAskCount: 1 });
     const approve = await screen.findByRole("button", { name: /Duyệt giá/ });
     expect(approve).toBeDisabled();
     expect(approve).toHaveAttribute("title", REASON);
-    expect(screen.getByText(REASON)).toBeVisible();
+    const asks = screen.getByRole("region", { name: /yêu cầu gộp/i });
+    expect(asks).toHaveAttribute("id", "merge-asks");
+    expect(within(asks).getByText(QUOTE_MERGE_LABELS.answerFirst)).toBeVisible();
+    expect(screen.queryByText(REASON)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Xem yêu cầu gộp" })).toBeNull();
+  });
+
+  it("số yêu cầu chờ có mà nội dung không có trên trang → dải thông báo vẫn nói lý do và lối tới", async () => {
+    renderDetail("SALES_MANAGER", { ...PENDING, pendingMergeAskCount: 1 });
+    expect(await screen.findByText(REASON)).toBeVisible();
     expect(screen.getByRole("link", { name: "Xem yêu cầu gộp" })).toHaveAttribute(
       "href",
       "#merge-asks",
     );
-    expect(document.getElementById("merge-asks")).not.toBeNull();
   });
 
   it("báo giá bổ sung: yêu cầu gộp nằm trên báo giá gốc → Gửi tắt, link tới yêu cầu trên báo giá gốc", async () => {

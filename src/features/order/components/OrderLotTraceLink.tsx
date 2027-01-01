@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Layers } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { ORDER_LOT_TRACE_LABELS as L } from "@/constants/labels-order";
 import { LOT_TRACE_PERMISSIONS } from "@/constants/permissions";
+
+import { DeliverySettingRow } from "./delivery/DeliverySettings";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -27,14 +28,18 @@ export function OrderLotTraceLink({
 }) {
   if (!can(LOT_TRACE_PERMISSIONS.viewPage)) return null;
   return (
-    <p className="text-ink-secondary flex flex-wrap items-center gap-2 text-xs">
-      <Link
-        href={lotTraceHrefFor(orderId)}
-        className="text-accent-text inline-flex items-center gap-1 text-[0.8125rem] font-medium hover:underline"
-      >
-        <Layers className="size-3.5" aria-hidden="true" /> {L.link}
-      </Link>
-      <span>{L.hint}</span>
-    </p>
+    <DeliverySettingRow
+      label={L.title}
+      action={
+        <Link
+          href={lotTraceHrefFor(orderId)}
+          className="text-accent-text text-[0.8125rem] font-medium hover:underline"
+        >
+          {L.link}
+        </Link>
+      }
+    >
+      <span className="font-normal">{L.hint}</span>
+    </DeliverySettingRow>
   );
 }

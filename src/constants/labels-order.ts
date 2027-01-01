@@ -529,10 +529,8 @@ export type OrderErrorCode = keyof typeof ORDER_ERROR_MESSAGES;
  */
 export const ORDER_FINANCE_LABELS = {
   net: "Tiền hàng",
-  /** `netAmount` = tiền hàng + phí, trước thuế; có phí thì tên nói rõ, từng khoản ghi ngay dưới. */
+  /** `netAmount` = tiền hàng + phí, trước thuế; có phí thì tên nói rõ, từng khoản là một dòng của bảng ngay trên. */
   netWithFees: "Tiền hàng và phí",
-  including: (fee: string, amount: string) =>
-    `trong đó ${fee.charAt(0).toLocaleLowerCase("vi")}${fee.slice(1)} ${amount}`,
   tax: "Thuế",
   total: "Tổng có thuế",
   effectiveTotal: "Giá trị sau khi đóng phần còn lại",
@@ -544,7 +542,6 @@ export const ORDER_FINANCE_LABELS = {
     CARTON_SURCHARGE: "Phụ phí",
     UNKNOWN: "Phí khác",
   },
-  feeOfSku: (label: string, sku: string) => `${label} ${sku}`,
 } as const;
 
 /** Khối "Đơn đã huỷ" ở tab "Trả hàng & huỷ": lý do và tiền đã thoả thuận của lần huỷ (docs 17 §4.8, D46/D50). */
@@ -565,9 +562,13 @@ export const ORDER_CANCELLATION_FACT_LABELS = {
  * với người có `inventory-lot-traces:VIEW_PAGE`.
  */
 export const ORDER_LOT_TRACE_LABELS = {
+  title: "Lô hàng",
   link: "Truy xuất lô",
-  hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
+  hint: "Các lô đã giữ hoặc đã lấy cho đơn này",
 } as const;
+
+/** The lines of the delivery tab that say how the order is shipped (`DeliverySettings`). */
+export const ORDER_DELIVERY_SETTINGS_LABELS = { title: "Thiết lập giao hàng" } as const;
 
 /**
  * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt
@@ -575,7 +576,7 @@ export const ORDER_LOT_TRACE_LABELS = {
  */
 export const DELIVERY_BATCH_PAYMENT_LABELS = {
   title: "Thanh toán của đợt",
-  blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  blocking: (amount: string) => `Đang chặn bàn giao: còn\u00a0${amount}`,
   /** Người không được xem tiền. */
   blockingUnpaid: "Đang chặn bàn giao: chưa thu đủ",
   eligible: "Đủ điều kiện bàn giao",

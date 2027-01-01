@@ -114,6 +114,16 @@ export const contractSent = {
   version: 1,
 };
 
+/** An earlier contract of the same order, cancelled before this one was drawn up: only the history has it. */
+export const contractCancelled = {
+  ...contractSent,
+  id: "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f",
+  contractNumber: "HD-20261118-900001-1",
+  status: "CANCELLED",
+  cancelledAt: "2026-11-19T03:00:00Z",
+  cancellationReason: "Khách đổi số lượng",
+};
+
 /** DS-02b: khách quá hạn — BE gắn cảnh báo vào bản nháp. */
 /** 15 BR-11 (BE PR #486): Sale bấm Gửi, kiểm tín dụng OVER_LIMIT → vẫn DRAFT, chờ Kế toán duyệt. */
 const pendingReview = {

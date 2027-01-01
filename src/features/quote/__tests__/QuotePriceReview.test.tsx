@@ -132,15 +132,20 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
     expect(api.post).toHaveBeenCalledWith(`${detailUrl}/sending`, { version: 2 });
   });
 
-  it("giá không cần duyệt → nút vẫn là 'Gửi khách', không có cảnh báo", async () => {
-    renderDetail("SALES_STAFF", {
-      ...DRAFT,
-      priceCheck: { needsApproval: false, lines: [] },
-    });
-    expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeInTheDocument();
+  const FINE = { ...DRAFT, priceCheck: { needsApproval: false, lines: [] } };
+
+  it("giá không cần duyệt → nút vẫn là 'Gửi khách', không có cảnh báo, không dải nào nhắc lại nút", async () => {
+    renderDetail("SALES_STAFF", FINE);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
     expect(screen.queryByText(/chuyển Quản lý kinh doanh duyệt giá/)).toBeNull();
-    expect(screen.getByText("Sẵn sàng gửi")).toBeInTheDocument();
+    expect(screen.queryByText("Sẵn sàng gửi")).toBeNull();
     expect(screen.queryByText("Cần duyệt giá")).toBeNull();
+  });
+
+  it("người không có nút gửi thì đọc báo giá đang ở đâu trên dải", async () => {
+    renderDetail("SALES_MANAGER", FINE);
+    expect(await screen.findByText("Sẵn sàng gửi")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Gửi khách/ })).toBeNull();
   });
 });
 
@@ -350,7 +355,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
         status: "SENT",
         priceReview: review({ outcome }),
       });
-      await screen.findByRole("heading", { name: /^Dòng báo giá/ });
+      await screen.findByRole("region", { name: /^Dòng báo giá/ });
       expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
       expect(screen.queryByText("Cần duyệt")).not.toBeInTheDocument();
       expect(screen.queryByText(/\d+\/\d+ dòng cần duyệt/)).not.toBeInTheDocument();

@@ -18,6 +18,7 @@ import {
   renderOrderScreen,
 } from "../../__fixtures__/render";
 import { toOrder } from "../../order-mapper";
+import { useContractWork } from "../contract/useContractWork";
 import { OrderDetail } from "../OrderDetail";
 import { OrderDetailTabs } from "../OrderDetailTabs";
 
@@ -73,6 +74,23 @@ async function renderTab(handler: () => unknown) {
   });
 }
 
+/** The order's tabs for someone without any right on it. */
+function TabsOfOutsider() {
+  const read = toOrder(order);
+  const can = () => false;
+  return (
+    <OrderDetailTabs
+      order={read}
+      can={can}
+      fulfilmentStage={false}
+      settlement={null}
+      returns={null}
+      waiting={{ cancellationRequests: 0, deliveryFailures: 0, shortfalls: 0, retry: null }}
+      work={useContractWork(read, can)}
+    />
+  );
+}
+
 describe("OrderProgressTab", () => {
   it("one panel per batch, ten read-only steps, every CURRENT step shown as current", async () => {
     const user = userEvent.setup();
@@ -89,7 +107,7 @@ describe("OrderProgressTab", () => {
     expect(steps.filter((s) => s.getAttribute("aria-current") === "step")).toHaveLength(2);
     expect(steps[8]).toHaveTextContent("Tài xế · Trần Văn Bình");
     expect(steps[9]).toHaveTextContent("Dự kiến 23/12/2026");
-    expect(within(first).getByText("Cửa sổ giao 20/12/2026 – 23/12/2026")).toBeInTheDocument();
+    expect(within(first).getByText("Hạn giao 20/12/2026 – 23/12/2026")).toBeInTheDocument();
     expect(within(first).getAllByText("Đang giao")).toHaveLength(2); // batch state tag + IN_TRANSIT step
     // Chỉ đọc: ngoài nút gập các bước thì không có nút nào
     expect(within(first).getAllByRole("button")).toHaveLength(1);
@@ -135,17 +153,7 @@ describe("OrderProgressTab", () => {
   it("without sales-orders:READ the tab is hidden and a ?tab=progress URL falls back", async () => {
     mockOrderApiGet([], {});
     await act(async () => {
-      renderOrderScreen(
-        <OrderDetailTabs
-          order={toOrder(order)}
-          can={() => false}
-          fulfilmentStage={false}
-          settlement={null}
-          returns={null}
-          waiting={{ cancellationRequests: 0, deliveryFailures: 0, shortfalls: 0, retry: null }}
-        />,
-        "?tab=progress",
-      );
+      renderOrderScreen(<TabsOfOutsider />, "?tab=progress");
     });
     expect(screen.queryByRole("tab", { name: "Tiến độ" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Giao hàng", selected: true })).toBeInTheDocument();

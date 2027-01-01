@@ -112,8 +112,8 @@ describe("OrderDetailWithLoadEstimate", () => {
     const get = await renderScreen("READY_TO_FULFILL", ORDER_PERMISSION_SETS.salesStaff);
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
     clickOrderDetailTab("Giao hàng");
-    // Thiếu quyền ước tính → thẻ Xếp xe rỗng, ẩn bằng `empty:hidden`
-    expect(screen.getByRole("region", { name: "Xếp xe" })).toBeEmptyDOMElement();
+    // Thiếu quyền ước tính → dòng Xếp xe chỉ còn nhãn, ẩn bằng CSS (`DeliverySettingRow`)
+    expect(screen.getByRole("region", { name: "Xếp xe" })).toHaveTextContent(/^Xếp xe$/);
     expect(screen.queryByRole("button", { name: "Ước tính xếp xe" })).not.toBeInTheDocument();
     expect(orderStateCalls(get)).toHaveLength(0);
     expect(get.mock.calls.some(([url]) => url === ESTIMATES)).toBe(false);
@@ -125,9 +125,7 @@ describe("OrderDetailWithLoadEstimate", () => {
     );
     const card = await estimateCard();
     expect(
-      await within(card).findByText(
-        "Ước tính cũ theo kho HCM01 (20/11/2026) đã hết hiệu lực — cần ước tính lại",
-      ),
+      await within(card).findByText("Ước tính cũ theo kho HCM01 (20/11/2026) đã hết hiệu lực"),
     ).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Ước tính lại" })).toBeInTheDocument();
   });
@@ -137,7 +135,7 @@ describe("OrderDetailWithLoadEstimate", () => {
       orderState({ current: undefined, stale: STALE }),
     );
     const card = await estimateCard();
-    expect(await within(card).findByText(/đã hết hiệu lực — cần ước tính lại/)).toBeInTheDocument();
+    expect(await within(card).findByText(/đã hết hiệu lực/)).toBeInTheDocument();
     expect(within(card).queryByRole("button")).not.toBeInTheDocument();
   });
 
@@ -163,7 +161,7 @@ describe("OrderDetailWithLoadEstimate", () => {
     await estimateCard();
     await waitFor(() => expect(orderStateCalls(get).length).toBeGreaterThan(0));
     await waitFor(() =>
-      expect(screen.getByRole("region", { name: "Xếp xe" })).toBeEmptyDOMElement(),
+      expect(screen.getByRole("region", { name: "Xếp xe" })).toHaveTextContent(/^Xếp xe$/),
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

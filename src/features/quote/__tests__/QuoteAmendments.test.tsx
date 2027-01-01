@@ -175,8 +175,8 @@ describe("Yêu cầu gộp của khách trên báo giá", () => {
   });
 });
 
-describe("Báo giá bổ sung — bảng trước → sau", () => {
-  it("dòng đổi hiện trước → sau, dòng thêm, dòng bỏ; tiêu đề nêu báo giá gốc", async () => {
+describe("Báo giá bổ sung — thay đổi ngay trên tờ báo giá", () => {
+  it("dòng đổi nêu số trên đơn, dòng thêm, dòng bỏ gạch ngang ở cuối; hồ sơ nêu báo giá gốc và đơn", async () => {
     const supplementQuote = {
       ...QUOTE_DRAFT_PLATE_UNPRICED,
       quoteNumber: "QT-20261119-0001-BS1",
@@ -210,16 +210,20 @@ describe("Báo giá bổ sung — bảng trước → sau", () => {
       },
     };
     renderDetail(supplementQuote);
-    const panel = await screen.findByRole("region", {
-      name: "Báo giá bổ sung cho đơn, gốc QT-20261119-0001",
-    });
-    const rows = within(panel).getAllByRole("row");
+    const sheet = await screen.findByRole("region", { name: "Tờ báo giá" });
+    const rows = within(sheet).getAllByRole("row");
     expect(rows.map((row) => row.textContent)).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/Đổi.*60.*→.*80/),
-        expect.stringMatching(/Thêm.*LY-HE/),
-        expect.stringMatching(/Bỏ.*LY-BO.*10/),
+        expect.stringMatching(/Đổi.*Trên đơn: 60 thùng · 1\.200\s₫\/cái.*80 thùng/),
+        expect.stringMatching(/LY-HE.*Thêm/),
+        expect.stringMatching(/LY-BO.*Bỏ.*10 thùng.*900\s₫\/cái$/),
       ]),
     );
+    expect(within(sheet).getByRole("link", { name: "QT-20261119-0001" })).toHaveAttribute(
+      "href",
+      "/admin/quotes/6f3b5c1e-0000-4b8f-9c0d-000000000000",
+    );
+    expect(within(sheet).getByText("Bổ sung cho đơn")).toBeInTheDocument();
+    expect(within(sheet).getByText(/^Trước bổ sung: 79\.200\.000\s₫$/)).toBeInTheDocument();
   });
 });

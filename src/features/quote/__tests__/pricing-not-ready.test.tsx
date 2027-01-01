@@ -6,11 +6,11 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { mockApi, renderScreen } from "@/test/api-screen";
+import { renderScreen } from "@/test/api-screen";
 
 import { RETIRED_NO_REMAKE_COST_CHECK } from "../__fixtures__/price-check-not-ready";
-import { CUSTOMER, CUSTOMER_ID, SKU } from "../__fixtures__/quote-ds02";
-import { QuoteSummaryPanel } from "../components/form/QuoteSummaryPanel";
+import { SKU } from "../__fixtures__/quote-ds02";
+import { QuotePriceWarnings } from "../components/form/QuotePriceWarnings";
 import { priceCheckDtoSchema } from "../quote-costing-schemas";
 import { linesWithoutCost, notReadyPlateFees, pricingNotReadyReason } from "../selectors";
 
@@ -45,18 +45,31 @@ describe("pricingNotReadyReason", () => {
   });
 });
 
-describe("the form's price check card", () => {
-  it("says the plate fee cannot be decided while every line is fine", async () => {
-    mockApi("SALES_STAFF", { get: { [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER } });
+describe("the form's warnings beside the totals", () => {
+  const row = { lineNo: 1, sku: SKU, name: null };
+  const show = (priceCheck: Quote["priceCheck"], verdict: "ok" | "needsApproval") =>
     renderScreen(
-      <QuoteSummaryPanel
-        quote={{ customerId: CUSTOMER_ID, priceCheck: check } as unknown as Quote}
-        rows={[{ lineNo: 1, sku: SKU, name: null, verdict: "ok" }]}
+      <QuotePriceWarnings
+        quote={{ priceCheck } as unknown as Quote}
+        rows={[{ ...row, verdict }]}
       />,
       "SALES_STAFF",
     );
-    expect(await screen.findByText("1 phí khuôn còn chờ")).toBeVisible();
+
+  it("says the plate fee cannot be decided while every line is fine", () => {
+    show(check, "ok");
+    expect(screen.getByText("1 phí khuôn còn chờ")).toBeVisible();
     expect(screen.getByText(`Phí khuôn ${SKU}: Chờ quyết làm lại`)).toBeVisible();
     expect(screen.queryByText(/dòng chưa có giá vốn/)).toBeNull();
+  });
+
+  it("a line below the floor and a plate fee waiting: both, in one line", () => {
+    show(check, "needsApproval");
+    expect(screen.getByText("1 dòng cần duyệt giá · 1 phí khuôn còn chờ")).toBeVisible();
+  });
+
+  it("nothing wrong: nothing said (every line has its own verdict in the table)", () => {
+    const { container } = show(null, "ok");
+    expect(container).toHaveTextContent("");
   });
 });

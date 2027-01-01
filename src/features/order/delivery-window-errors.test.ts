@@ -30,7 +30,7 @@ describe("windowChangeErrorView", () => {
     expect(view.detail).toMatch(VIETNAMESE);
     expect(view.detail).not.toContain("English");
     expect(view.rule).toBe(rule);
-    expect(view.title).toBe("Không dời được cửa sổ giao");
+    expect(view.title).toBe("Không dời được hạn giao");
     expect(view.traceId).toBe("t-1");
   });
 
@@ -42,13 +42,13 @@ describe("windowChangeErrorView", () => {
 
   it("lỗi chung (quyền, tranh chấp, mạng, mã lạ) rơi về câu chung của thao tác", () => {
     expect(windowChangeErrorView(apiError(403, "FORBIDDEN")).detail).toBe(
-      "Bạn không có quyền dời cửa sổ giao.",
+      "Bạn không có quyền dời hạn giao.",
     );
     expect(windowChangeErrorView(apiError(409, "OPTIMISTIC_LOCK")).detail).toMatch(
       /vừa được người khác cập nhật/,
     );
     expect(windowChangeErrorView(apiError(500, "SOMETHING_NEW")).detail).toBe(
-      "Đã xảy ra lỗi khi dời cửa sổ giao. Vui lòng thử lại.",
+      "Đã xảy ra lỗi khi dời hạn giao. Vui lòng thử lại.",
     );
   });
 });

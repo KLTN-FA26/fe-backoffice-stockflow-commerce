@@ -4,6 +4,7 @@
  */
 
 import { ADMIN_ROUTES } from "@/constants";
+import { QUOTE_API_STATUS } from "@/constants/statuses";
 import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
 
 import type { Quote } from "./types";
@@ -31,7 +32,16 @@ export interface SupplementSummary {
   orderTotalAfter: number | null;
   shippingFeeBefore: number | null;
   shippingFeeAfter: number | null;
+  /** The customer's acceptance, which puts the changes into the order, can still come. */
+  pending: boolean;
 }
+
+/** Statuses a quote never leaves: the supplement is in the order already, or never will be. */
+const FINAL = new Set<string>([
+  QUOTE_API_STATUS.CONVERTED,
+  QUOTE_API_STATUS.EXPIRED,
+  QUOTE_API_STATUS.CANCELLED,
+]);
 
 /** Loại báo giá đọc trực tiếp từ `supplement.kind` của backend. */
 export function isSupplementQuote(quote: Pick<Quote, "quoteNumber" | "supplement">): boolean {
@@ -84,6 +94,7 @@ export function supplementSummary(quote: Quote): SupplementSummary | null {
     orderTotalAfter: quote.proposed?.total ?? null,
     shippingFeeBefore: view.shippingFeeBefore,
     shippingFeeAfter: shippingFee(quote),
+    pending: !FINAL.has(quote.status),
   };
 }
 
@@ -102,6 +113,11 @@ export function mergeAbsorbBlocker(status: string): string | null {
 
 /** Anchor of the merge asks on a quote page (`MergeAskNotices`). */
 export const MERGE_ASKS_ANCHOR = "merge-asks";
+
+/** The asks waiting on this quote and, for a supplement, on its base: what `MergeAskNotices` shows with their answers. */
+export const mergeAsksOnPage = (
+  quote: Pick<Quote, "pendingMergeAsks" | "baseQuotePendingMergeAsks">,
+) => quote.pendingMergeAsks.length + quote.baseQuotePendingMergeAsks.length > 0;
 
 /**
  * Owner decision 2026-12-04 (Q7; BE 409 `QUOTE_MERGE_ASK_PENDING`): a DRAFT with a customer merge ask waiting is not

@@ -1,18 +1,25 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
-
+import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
-import { Button } from "@/components/ui/button";
-import { CELL } from "@/components/shared/column-helpers";
+
+import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 
 import { CartonPriceCell } from "./CartonPriceCell";
-import { LINE_BOX, LINE_CELL, LINE_NUM, LINE_SUB_TEXT } from "./line-cell-classes";
-import { FloorCell, SuggestedCell, VerdictCell } from "./LinePriceReference";
+import {
+  LINE_ACTION,
+  LINE_BOX,
+  LINE_CELL,
+  LINE_FIGURE,
+  LINE_SUB,
+  LINE_SUB_TEXT,
+} from "./line-cell-classes";
+import { FloorCell } from "./LinePriceReference";
 import { LinePrintComparison } from "./LinePrintComparison";
-import { QuoteLineUnits } from "./QuoteLineUnits";
+import { SuggestedPriceCell } from "./SuggestedPriceCell";
 import { useQuoteLineState } from "./useQuoteLineState";
 
 import type { QuoteFormValues, QuoteLine } from "@/features/quote/types";
@@ -21,35 +28,38 @@ import type { UseFormReturn } from "react-hook-form";
 import type { LinePriceCheck } from "./useLinePriceCheck";
 
 const L = QUOTE_FORM_LABELS.lines;
+const DASH = <span className="text-ink-tertiary">—</span>;
 
-/**
- * Một hàng của bảng dòng hàng: sản phẩm · thùng · cái (theo yêu cầu giá, chỉ đọc) · giá / thùng · giá sàn · giá đề xuất ·
- * kiểm giá · thành tiền. Giá sàn / đề xuất / kết luận là của kiểm giá cả bản nháp (`useDraftPriceCheck`, một lần gọi BE).
- */
 interface QuoteLineRowProps {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
-  /** The saved line (name, design) this row edits the price of. */
+  /** The saved line (name, design, VAT) this row edits the price of. */
   saved: QuoteLine | undefined;
   check: LinePriceCheck;
   /** The quote this draft was drawn up again from (C13: its price of the same SKU). */
   previousQuoteId?: string | null;
-  /** Dưới tên hàng (báo giá bổ sung: vai trò của dòng và dòng đơn trước khi đổi, flow audit 2026-12-03 §6.3). */
+  /** Supplement (flow audit 2026-12-03 §6.3): the line's role beside its name, the order's line before the change under it. */
+  tag?: ReactNode;
   lead?: ReactNode;
-  /** The table has the column of the remove button (supplement). */
-  removable?: boolean;
-  /** Supplement: removes a KEEP line (absent: no remove button). */
+  /** Shows the line's surcharge row (absent: it is on screen already). */
+  onAddSurcharge?: () => void;
+  /** Supplement: removes a KEEP line (absent: no such button). */
   onRemove?: () => void;
 }
 
+/**
+ * The goods of one line: product, cartons (the pricing request's, read only), the carton price Sales type, and what it is
+ * held against. Floor, suggestion and verdict come from the check of the whole draft (`useDraftPriceCheck`, one BE call).
+ */
 export function QuoteLineRow({
   form,
   index,
   saved,
   check,
   previousQuoteId,
+  tag,
   lead,
-  removable = false,
+  onAddSurcharge,
   onRemove,
 }: QuoteLineRowProps) {
   const unitsPerCarton = saved?.unitsPerCarton ?? null;
@@ -57,74 +67,84 @@ export function QuoteLineRow({
   const sku = line?.sku ?? "";
   const name = saved?.designName ?? saved?.productName ?? null;
   const cartons = Number(line?.cartons);
+  const lineNo = index + 1;
 
   return (
     <tr>
-      <td className={`${LINE_CELL} ${CELL.ref}`}>
-        <span className={LINE_BOX}>{index + 1}</span>
+      <td className={LINE_CELL}>
+        <span className={`${LINE_BOX} text-ink-secondary tabular-nums`}>{lineNo}</span>
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
-        {/* The product name wraps and the SKU breaks after a hyphen only (never with "-" opening a line, as `break-all`
-            did): the column takes what the others leave. */}
-        <span className="flex min-h-9 min-w-0 items-center">
+        {/* However long the name, its first line stands on the inputs' line (h-9). */}
+        <span className="flex min-h-9 min-w-0 items-start gap-2 pt-2">
           <span
             className="text-ink-primary line-clamp-3 font-medium break-words"
             title={name ?? sku}
           >
             {name ?? sku}
           </span>
+          {tag}
         </span>
-        {name && <span className={LINE_SUB_TEXT}>{sku}</span>}
+        <span className={LINE_SUB_TEXT}>
+          {/* The SKU breaks after a hyphen only, never with "-" opening a line (`break-all` did). */}
+          {name && <span className={FACT_CODE_CLASS}>{sku}</span>}
+          {name && unitsPerCarton && " · "}
+          {unitsPerCarton && (
+            <span className="whitespace-nowrap">{D.packing(formatNumber(unitsPerCarton))}</span>
+          )}
+        </span>
         {lead}
-        {sku && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 empty:hidden">
+          {onAddSurcharge && (
+            <button
+              type="button"
+              className={LINE_ACTION}
+              aria-label={`${D.surcharge.add} dòng ${lineNo}`}
+              onClick={onAddSurcharge}
+            >
+              {D.surcharge.add}
+            </button>
+          )}
+          {sku && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
+          {onRemove && (
+            <button
+              type="button"
+              className={LINE_ACTION}
+              aria-label={L.remove(lineNo)}
+              onClick={onRemove}
+            >
+              {D.removeLine}
+            </button>
+          )}
+        </div>
       </td>
-      <td className={`${LINE_CELL} text-ink-primary text-right ${LINE_NUM}`}>
-        <span className={`${LINE_BOX} justify-end`}>
-          {cartons > 0 ? formatNumber(cartons) : "—"}
+      <td className={LINE_CELL}>
+        <span className={`${LINE_FIGURE} text-ink-primary`}>
+          {cartons > 0 ? D.cartons(formatNumber(cartons)) : DASH}
         </span>
-      </td>
-      <td className={`${LINE_CELL} text-ink-primary text-right ${LINE_NUM}`}>
-        <QuoteLineUnits units={units} unitsPerCarton={unitsPerCarton} />
+        {units !== null && (
+          <span className={`${LINE_SUB} block`}>{D.units(formatNumber(units))}</span>
+        )}
       </td>
       <td className={LINE_CELL}>
         <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} check={check} />
       </td>
-      <td className={`${LINE_CELL} text-right ${LINE_NUM}`}>
+      <td className={LINE_CELL}>
         <FloorCell check={check} />
       </td>
-      <td className={`${LINE_CELL} text-right ${LINE_NUM}`}>
-        <SuggestedCell check={check} />
+      <td className={LINE_CELL}>
+        <SuggestedPriceCell form={form} index={index} check={check} />
       </td>
       <td className={LINE_CELL}>
-        <VerdictCell check={check} />
-      </td>
-      <td className={`${LINE_CELL} text-ink-primary text-right whitespace-nowrap ${LINE_NUM}`}>
-        <span className={`${LINE_BOX} justify-end`}>
-          {amount !== null ? (
-            formatMoney(amount, "VND")
-          ) : (
-            <span className="text-ink-tertiary font-normal">—</span>
-          )}
+        <span className={`${LINE_FIGURE} text-ink-secondary`}>
+          {saved?.taxRate != null ? `${saved.taxRate}%` : DASH}
         </span>
       </td>
-      {removable && (
-        <td className="py-2 align-top">
-          <div className={LINE_BOX}>
-            {onRemove && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={L.remove(index + 1)}
-                title={L.remove(index + 1)}
-                onClick={onRemove}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            )}
-          </div>
-        </td>
-      )}
+      <td className={LINE_CELL}>
+        <span className={`${LINE_FIGURE} text-ink-primary font-medium`}>
+          {amount !== null ? formatMoney(amount, "VND") : DASH}
+        </span>
+      </td>
     </tr>
   );
 }

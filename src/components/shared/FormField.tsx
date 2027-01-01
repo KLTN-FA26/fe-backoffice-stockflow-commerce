@@ -25,6 +25,18 @@ export function fieldA11y(id: string, error?: string, hint?: boolean) {
   };
 }
 
+/** The red star of a required field, read out as "(bắt buộc)"; the caller leaves a space before it. */
+export function RequiredMark() {
+  return (
+    <>
+      <span className="text-danger" aria-hidden="true">
+        *
+      </span>
+      <span className="sr-only">(bắt buộc)</span>
+    </>
+  );
+}
+
 interface FormFieldProps {
   id: string;
   label: string;
@@ -59,13 +71,7 @@ export function FormField({
       )}
     >
       <label htmlFor={id} className={labelHidden ? "sr-only" : FIELD_LABEL_CLASS}>
-        {label}{" "}
-        {required && (
-          <span className="text-danger" aria-hidden="true">
-            *
-          </span>
-        )}
-        {required && <span className="sr-only">(bắt buộc)</span>}
+        {label} {required && <RequiredMark />}
       </label>
       {children}
       {hint && (

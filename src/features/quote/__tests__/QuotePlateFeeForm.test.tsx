@@ -1,9 +1,9 @@
 /**
  * Plate fees on the quote form by the BE's plate fee check (ADR-0021, `QuoteResponse.priceCheck.plateFees`): REQUIRED
- * keeps the amount box with its floor (labelled "Sàn", never cost) and the plates to make; REFUSED shows a read-only
- * row and the save no longer sends the fee the BE would refuse (400 `fees[i].sku`).
+ * keeps the amount box, its floor in the goods' own "Giá sàn" column (never cost) and the plates to make; REFUSED shows a
+ * read-only row and the save no longer sends the fee the BE would refuse (400 `fees[i].sku`).
  */
-import { configure, screen, waitFor } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -82,15 +82,66 @@ function renderEdit(quote: object) {
 describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
   it("REQUIRED: ô tiền, phần việc khuôn, sàn; không nhắc lại quyết định và tình trạng", async () => {
     renderEdit(quoteWith(plateCheck({})));
-    expect(
-      await screen.findByRole("textbox", { name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}` }),
-    ).toBeVisible();
-    expect(screen.getByText(/^Sàn 1\.500\.000/)).toBeVisible();
+    const box = await screen.findByRole("textbox", {
+      name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}`,
+    });
+    expect(box).toBeVisible();
+    // Under the line of its SKU: quantity, amount with its verdict, floor, VAT and what it comes to, in the goods' columns
+    const row = box.closest("tr")!;
+    const cells = within(row).getAllByRole("cell");
+    expect(cells[1]).toHaveTextContent("1 khoản");
+    expect(cells[3]).toHaveTextContent("1.500.000");
+    expect(cells[2]).toHaveTextContent("Đạt giá đề xuất");
+    expect(cells.at(-1)).toHaveTextContent("1.500.000");
+    expect(row.closest("tbody")).toHaveTextContent(SKU);
     expect(screen.getByText("Làm mới 3 bản × 500.000 ₫")).toBeVisible();
     expect(screen.queryByText("Bắt buộc")).toBeNull();
     expect(screen.queryByText("Làm khuôn lần đầu")).toBeNull();
     expect(screen.queryByText("Chưa làm")).toBeNull();
     expect(screen.queryByText(/giá vốn/i)).toBeNull();
+  });
+
+  it("REQUIRED để trống: hàng phí và tổng tính theo giá sàn, đúng số BE sẽ lưu", async () => {
+    const user = userEvent.setup();
+    renderEdit(quoteWith(plateCheck({ floorAmount: 1_200_000 })));
+    const box = await screen.findByRole("textbox", {
+      name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}`,
+    });
+    const totals = screen.getByLabelText("Tạm tính");
+    expect(totals).toHaveTextContent(/Phí1\.500\.000/);
+    await user.clear(box);
+    expect(within(box.closest("tr")!).getAllByRole("cell").at(-1)).toHaveTextContent("1.200.000");
+    expect(totals).toHaveTextContent(/Phí1\.200\.000/);
+    // Typed as zero it is zero: only a blank box takes the floor
+    await user.type(box, "0");
+    expect(totals).toHaveTextContent(/Phí0/);
+  });
+
+  it("phí thành bắt buộc sau lần lưu cuối, nháp chưa có dòng phí: hàng chỉ đọc vẫn ghi giá sàn", async () => {
+    renderEdit({ ...quoteWith(plateCheck({ amount: null, verdict: null })), fees: [] });
+    const row = (await screen.findByText("Làm mới 3 bản × 500.000 ₫")).closest("tr")!;
+    expect(within(row).queryByRole("textbox")).toBeNull();
+    expect(within(row).getAllByRole("cell")[2]).toHaveTextContent("1.500.000");
+    // As many cells as the table has columns, so the floor stands under "Giá sàn"
+    const table = row.closest("table")!;
+    const cells = [...row.cells].reduce((sum, cell) => sum + cell.colSpan, 0);
+    expect(cells).toBe(within(table).getAllByRole("columnheader").length);
+  });
+
+  it("gõ số tiền khác lần lưu cuối: kết luận cũ không còn đứng dưới số mới", async () => {
+    const user = userEvent.setup();
+    renderEdit(quoteWith(plateCheck({})));
+    const box = await screen.findByRole("textbox", {
+      name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}`,
+    });
+    const row = box.closest("tr")!;
+    expect(row).toHaveTextContent("Đạt giá đề xuất");
+    await user.clear(box);
+    await user.type(box, "900000");
+    expect(row).not.toHaveTextContent("Đạt giá đề xuất");
+    await user.clear(box);
+    await user.type(box, "1500000");
+    expect(row).toHaveTextContent("Đạt giá đề xuất");
   });
 
   it("chưa có giá trong bảng giá khuôn: nói số bản và chưa có giá", async () => {
@@ -113,7 +164,9 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
       ),
     );
     expect(await screen.findByText("Làm mới 3 bản · Chưa có giá")).toBeVisible();
-    expect(screen.queryByText(/^Sàn/)).toBeNull();
+    const box = screen.getByRole("textbox", { name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}` });
+    const floor = within(box.closest("tr")!).getAllByRole("cell")[3];
+    expect(floor).toBeEmptyDOMElement();
   });
 
   it("BE trước bảng giá khuôn (không có makings): vẫn nói lý do", async () => {
@@ -137,7 +190,7 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
         }),
       ),
     );
-    expect(await screen.findByText("Không thu phí khuôn")).toBeVisible();
+    expect(await screen.findByText("Không thu")).toBeVisible();
     expect(screen.getByText("Dùng lại 3 bản")).toBeVisible();
     expect(screen.getByText(/^Lưu khuôn đến .*2027/)).toBeVisible();
     expect(

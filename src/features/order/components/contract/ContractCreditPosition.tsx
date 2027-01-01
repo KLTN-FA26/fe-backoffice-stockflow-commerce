@@ -28,12 +28,12 @@ export function ContractCreditPosition({
   deferred: number;
   /** Tiền tệ của hợp đồng. */
   currency: string;
-  /** The contract's notice already says that sending waits for accounting: here only by how much. */
+  /** The contract's notice already says that sending waits for accounting: here only by how much, under its own figure. */
   warned?: boolean;
 }) {
   const state = useCustomerCreditPosition(customerId);
   if (!state.available) return null;
-  const frame = "border-t border-(--table-line) pt-3 text-[0.8125rem]";
+  const frame = "border-t border-(--table-line) px-4 py-3 text-[0.8125rem]";
   if (state.isError)
     return (
       <div role="alert" className={`${frame} flex items-center justify-between gap-2`}>
@@ -71,6 +71,11 @@ export function ContractCreditPosition({
         <div className="min-w-0">
           <dt className="text-ink-tertiary text-xs">{L.exposure}</dt>
           <dd className="m-0 tabular-nums">{money(p.exposure)}</dd>
+          {overdue && warned && (
+            <dd className="text-danger m-0 text-xs tabular-nums">
+              {L.overdueShort(money(p.overdueAmount))}
+            </dd>
+          )}
         </div>
         <div className="min-w-0">
           <dt className="text-ink-tertiary text-xs">{L.deferred}</dt>
@@ -81,16 +86,21 @@ export function ContractCreditPosition({
           <dd className={`m-0 tabular-nums ${over ? "text-danger font-medium" : ""}`}>
             {remaining === null ? "—" : money(remaining)}
           </dd>
+          {over && warned && (
+            <dd className="text-danger m-0 text-xs tabular-nums" aria-live="polite">
+              {L.overShort(money(-remaining))}
+            </dd>
+          )}
         </div>
       </dl>
-      {over && remaining !== null && (
+      {over && !warned && (
         <p className="text-danger text-xs" aria-live="polite">
-          {(warned ? L.overShort : L.over)(money(-remaining))}
+          {L.over(money(-remaining))}
         </p>
       )}
-      {overdue && (
+      {overdue && !warned && (
         <p className="text-danger text-xs" aria-live="polite">
-          {(warned ? L.overdueShort : L.overdue)(money(p.overdueAmount))}
+          {L.overdue(money(p.overdueAmount))}
         </p>
       )}
     </section>
