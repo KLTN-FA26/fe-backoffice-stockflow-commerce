@@ -4,7 +4,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   MARGIN_REPORT_PERMISSIONS,
@@ -17,9 +17,6 @@ import {
   REPORTING_READ_PERMISSION,
   REPORTING_REBUILD_PERMISSION,
 } from "@/constants/reporting";
-
-import { todayIso } from "@/lib/date-range";
-import { startOfMonth } from "@/lib/finance-period";
 
 import { summary as marginSummary } from "@/features/margin-report/__tests__/fixtures";
 import { OVERVIEW } from "@/features/reporting/__tests__/finance-fixtures";
@@ -40,7 +37,14 @@ vi.mock("next/dynamic", () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/components/shared/Toast", () => ({ toast }));
 
-afterEach(() => vi.restoreAllMocks());
+// A day in the last month of a quarter: in its first month "Tháng này" and "Quý này" are the same dates, asked for once.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T03:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const SUMMARY = {
   from: "2026-12-01",
@@ -102,7 +106,7 @@ function open(extra: PermissionCode[], search = "", get: RouteTable = {}) {
 }
 
 const region = () => screen.findByRole("region", { name: L.title });
-const MONTH = { from: startOfMonth(todayIso()), to: todayIso() };
+const MONTH = { from: "2026-12-01", to: "2026-12-18" };
 
 describe("ManagerFigures: four figures, each opening its own rows", () => {
   it("shows the four figures of this month with their basis, and leads to the rows behind each", async () => {
