@@ -173,7 +173,23 @@ describe("designViewTargets: the sides a customer's design is looked at from", (
     ]);
   });
 
-  it("a bag has only the faces it prints", () => {
+  it("a cup printed on two sides: in front of its first print, a quarter round from the seam", () => {
+    expect(seen("cup", ["BODY"], "TWO_SIDES")).toEqual([
+      ["Trước", -1, 0],
+      ["Phải", 0, 1],
+      ["Sau", 1, 0],
+      ["Trái", 0, -1],
+    ]);
+    expect(seen("cup", ["BODY"], "FULL_WRAP")[0]).toEqual(["Trước", 0, 1]);
+    const [front] = designViewTargets("cup", ["BODY"], "TWO_SIDES");
+    const framing = { centre: [0, 50, 0], radius: 60, reach: 40, distance: 300 } as Framing;
+    const [x, , z] = startPosition(framing, front?.direction);
+    expect(x).toBeLessThan(-200);
+    expect(z).toBeCloseTo(0);
+  });
+
+  it("a bag has only the faces it prints, on two sides as on one", () => {
+    expect(seen("bag", ["FRONT", "BACK"], "TWO_SIDES")[0]).toEqual(["Trước", 0, 1]);
     expect(seen("bag", ["FRONT", "BACK"])).toEqual([
       ["Trước", 0, 1],
       ["Sau", 0, -1],

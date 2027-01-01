@@ -48,6 +48,9 @@ export const roundKeys = {
   list: (params: RoundListParams) => [...roundKeys.lists(), params] as const,
   details: () => [...roundKeys.all, "detail"] as const,
   detail: (id: string) => [...roundKeys.details(), id] as const,
+  /** Tổng hợp in theo dự án — quyết định trên một vòng đổi số của cả dự án. */
+  printSummaries: () => [...roundKeys.all, "print-summary"] as const,
+  printSummary: (projectId: string) => [...roundKeys.printSummaries(), projectId] as const,
 };
 
 /** Lịch sử lọc / phân trang ở FE (BE không có tham số lọc) → tải tối đa `Pages.MAX_PAGE_SIZE` dòng mới nhất. */

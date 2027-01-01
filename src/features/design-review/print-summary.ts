@@ -66,7 +66,7 @@ export async function getProjectPrintSummary(
 /** Dưới gốc vòng duyệt: duyệt / trả lại làm mới vòng thì tổng hợp cũng mới. */
 export function useProjectPrintSummary(projectId: string | undefined, enabled: boolean) {
   return useQuery({
-    queryKey: [...roundKeys.all, "print-summary", projectId ?? ""],
+    queryKey: roundKeys.printSummary(projectId ?? ""),
     queryFn: ({ signal }) => getProjectPrintSummary(projectId ?? "", signal),
     ...QUERY_TIMES.detail,
     enabled: enabled && Boolean(projectId),

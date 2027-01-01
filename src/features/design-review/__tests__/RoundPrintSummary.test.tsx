@@ -90,6 +90,15 @@ describe("Tổng hợp in theo dự án", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [{ withCustomer: 0, waitingForSales: 2 }, "Còn 2 bản chờ Sale, chưa tới lượt Điều phối."],
+    [{ withCustomer: 1, waitingForSales: 0 }, "Còn 1 bản ở khách, chưa tới lượt Điều phối."],
+    [{ withCustomer: 0, waitingForSales: 0 }, "Mọi bản của dự án đã tới bước Điều phối."],
+  ])("chỉ nói những bản còn ở bước trước: %o", async (counts, text) => {
+    open(() => ({ ...SUMMARY, ...counts }));
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
   it("không đọc được (404) → báo trong khối, trang vẫn dùng được", async () => {
     open(() => {
       throw apiError(404, "NOT_FOUND");

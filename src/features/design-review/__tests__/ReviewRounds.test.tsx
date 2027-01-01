@@ -289,6 +289,8 @@ describe("Chi tiết vòng duyệt", () => {
     expect(api.get.mock.calls.filter((c) => c[0] === roundUrl)).toHaveLength(1);
     const result = screen.getByRole("region", { name: "Kết quả duyệt tất cả" });
     expect(rowWith(result, "Ly A")).toHaveTextContent("Đã duyệt — SKU riêng KH-LY-A");
+    // Số của cả dự án đã đổi: tổng hợp in được đọc lại.
+    expect(api.get.mock.calls.filter((c) => c[0].endsWith("/print-summary"))).toHaveLength(2);
   });
 
   it("một thiết kế NOT_APPROVED → dòng đó hiện message, thẻ vẫn 'Đang chờ', nút vẫn bật với 1 thiết kế", async () => {

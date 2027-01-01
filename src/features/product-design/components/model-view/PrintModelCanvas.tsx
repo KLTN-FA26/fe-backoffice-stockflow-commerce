@@ -9,7 +9,7 @@ import { CameraRig } from "./CameraRig";
 import { startPosition } from "./camera-views";
 
 import type { Object3D } from "three";
-import type { Framing } from "./camera-views";
+import type { Framing, Vec3 } from "./camera-views";
 import type { TurnRequest } from "./CameraRig";
 import type { PrintView } from "./print-view";
 
@@ -22,12 +22,15 @@ export function PrintModelCanvas({
   root,
   view,
   framing,
+  start,
   request,
   onLost,
 }: {
   root: Object3D;
   view: PrintView | null;
   framing: Framing;
+  /** The side the camera starts on; the front of the product when not given. */
+  start?: Vec3;
   request: TurnRequest | null;
   /** The browser took the WebGL context away: the caller replaces the canvas with a message. */
   onLost: () => void;
@@ -36,7 +39,7 @@ export function PrintModelCanvas({
   return (
     <Canvas
       camera={{
-        position: startPosition(framing),
+        position: startPosition(framing, start),
         fov: VIEW.fovDeg,
         near: radius / VIEW.nearDivisor,
         far: distance * VIEW.farFactor,
