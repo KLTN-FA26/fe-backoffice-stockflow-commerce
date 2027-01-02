@@ -18,7 +18,7 @@ import { useServerList } from "@/hooks/use-server-list";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { useSalesReviews } from "@/features/design-review/sales-queries";
-import { salesProgress } from "@/features/design-review/sales-selectors";
+import { salesDone, salesProgress } from "@/features/design-review/sales-selectors";
 
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 
@@ -56,6 +56,7 @@ const SALES_COLUMNS: RoundColumnOptions = {
     const { waiting, decided } = salesProgress(row);
     return { waiting, decided };
   },
+  done: salesDone,
 };
 
 function SalesReviewListContent() {

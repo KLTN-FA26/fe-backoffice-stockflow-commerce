@@ -44,10 +44,11 @@ const byNumber =
   (a: T, b: T) =>
     get(a) - get(b);
 
-/** Khác nhau giữa hàng đợi Điều phối và hàng đợi Sale: trang chi tiết và cách đếm "còn chờ". */
+/** Khác nhau giữa hàng đợi Điều phối và hàng đợi Sale: trang chi tiết, cách đếm "còn chờ" và lúc nào là đã quyết xong. */
 export interface RoundColumnOptions {
   href: (roundId: string) => string;
   progress: (row: ReviewRound) => { waiting: number; decided: number };
+  done: (row: ReviewRound) => boolean;
 }
 
 const COORDINATOR_OPTIONS: RoundColumnOptions = {
@@ -56,6 +57,7 @@ const COORDINATOR_OPTIONS: RoundColumnOptions = {
     const { waiting, approved, returned } = roundProgress(row);
     return { waiting, decided: approved + returned };
   },
+  done: (row) => row.closedAt != null,
 };
 
 /**
@@ -64,7 +66,7 @@ const COORDINATOR_OPTIONS: RoundColumnOptions = {
  */
 export function reviewRoundColumns(
   now: Date,
-  { href, progress }: RoundColumnOptions = COORDINATOR_OPTIONS,
+  { href, progress, done }: RoundColumnOptions = COORDINATOR_OPTIONS,
 ): ColumnDef<ReviewRound>[] {
   return [
     {
@@ -126,10 +128,10 @@ export function reviewRoundColumns(
       header: "Chờ bao lâu",
       sortable: true,
       compare: (a, b) => b.submittedAt.localeCompare(a.submittedAt),
-      // Vòng đã đóng không còn "chờ": hiện trạng thái đã quyết thay cho thời gian chờ
+      // Vòng đã quyết xong không còn "chờ": hiện trạng thái đã quyết thay cho thời gian chờ
       cell: (row) => (
         <span className={CELL.text}>
-          {row.closedAt
+          {done(row)
             ? DESIGN_ROUND_LABELS.statusDecided
             : (waitingSince({ reviewRequestedAt: row.submittedAt }, now) ?? "—")}
         </span>

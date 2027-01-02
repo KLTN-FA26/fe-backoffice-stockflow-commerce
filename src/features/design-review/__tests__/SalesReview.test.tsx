@@ -91,6 +91,18 @@ function round(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** Sale đã xem hết (chuyển D1, D3; trả D2; khách rút D4) nhưng vòng còn mở: Điều phối chưa quyết bản đã chuyển. */
+function seenBySales() {
+  const [first, second, ...rest] = round().designs;
+  return round({
+    designs: [
+      { ...first, salesOutcome: "FORWARDED", roundState: "PENDING_REVIEW" },
+      { ...second, salesOutcome: "RETURNED", roundState: "RETURNED" },
+      ...rest,
+    ],
+  });
+}
+
 const asRound = (data: unknown) => data as ReviewRound;
 
 describe("selector bước Sale", () => {
@@ -172,6 +184,19 @@ describe("Danh sách hàng đợi Sale", () => {
     expect(within(row).getByText("2 / 2")).toBeInTheDocument();
   });
 
+  it("cột 'Chờ bao lâu': còn bản chờ Sale thì nói chờ bao lâu, Sale xem hết thì 'Đã quyết' dù vòng còn mở", async () => {
+    const done = { ...seenBySales(), id: "done", projectName: "Bộ túi Cà phê An" };
+    mockApi("SALES_STAFF", { get: { "/design-sales-reviews": () => bePage([round(), done]) } });
+    renderScreen(<SalesReviewList />, "SALES_STAFF");
+    const rowOf = async (name: string) =>
+      (await screen.findByRole("link", { name })).closest("tr") as HTMLElement;
+    expect(within(await rowOf("Bộ ly Cà phê An")).getByText(/^chờ \d+/)).toBeInTheDocument();
+    const seen = await rowOf("Bộ túi Cà phê An");
+    expect(within(seen).getByText("0 / 4")).toBeInTheDocument();
+    expect(within(seen).getByText("Đã quyết")).toBeInTheDocument();
+    expect(within(seen).queryByText(/^chờ \d+/)).not.toBeInTheDocument();
+  });
+
   it("trống: 'Không có lượt chờ'", async () => {
     mockApi("SALES_MANAGER", { get: { "/design-sales-reviews": () => bePage([]) } });
     renderScreen(<SalesReviewList />, "SALES_MANAGER");
@@ -243,6 +268,15 @@ describe("Chi tiết lượt của Sale", () => {
     await panel();
     expect(screen.getByText("Khách gửi 14/12/2026 09:00")).toBeVisible();
     expect(screen.queryByText(/cam kết/i)).not.toBeInTheDocument();
+  });
+
+  it("Sale đã xem hết mà vòng còn mở: 'Đã quyết', không còn 'chờ …', không còn nút 'Chuyển tất cả'", async () => {
+    openDetail({}, seenBySales());
+    await panel();
+    expect(screen.getByText("Đã quyết")).toBeVisible();
+    expect(screen.queryByText("Đang chờ")).not.toBeInTheDocument();
+    expect(screen.getByText("Khách gửi 14/12/2026 09:00")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Chuyển tất cả/ })).not.toBeInTheDocument();
   });
 
   it("reaches the customer's conversation from the round, and shows no link when there is none", async () => {
