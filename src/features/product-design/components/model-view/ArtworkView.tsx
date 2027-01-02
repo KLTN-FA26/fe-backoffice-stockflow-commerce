@@ -69,7 +69,7 @@ export function ArtworkView({
         {LABELS.retry}
       </Button>,
     );
-  if (root === null) return <ArtworkSkeleton />;
+  if (root === null) return <ArtworkSkeleton label={LABELS.modelLoading} />;
   return (
     <ArtworkStage
       root={root}

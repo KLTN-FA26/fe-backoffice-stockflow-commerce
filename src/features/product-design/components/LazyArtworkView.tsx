@@ -12,6 +12,6 @@ export const LazyArtworkView = dynamic(
   () => import("./model-view/ArtworkView").then((module) => module.ArtworkView),
   {
     ssr: false,
-    loading: ArtworkSkeleton,
+    loading: () => <ArtworkSkeleton />,
   },
 );
