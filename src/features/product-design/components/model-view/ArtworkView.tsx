@@ -27,6 +27,7 @@ export function ArtworkView({
   mode,
   artwork,
   model,
+  printLayout,
   modelUrl,
   picture,
   fill = false,
@@ -35,6 +36,8 @@ export function ArtworkView({
   mode: "model" | "sheets";
   artwork: Artwork;
   model: MeasuredModel;
+  /** Where the customer's print choice puts the artwork (`print.layout`): the 3D opens on a printed side. */
+  printLayout?: string | null;
   /** A link to the product's `.glb`; `null` when it has none. */
   modelUrl: string | null;
   /** The picture the customer sent, shown where the 3D cannot be. */
@@ -75,6 +78,7 @@ export function ArtworkView({
       root={root}
       artwork={artwork}
       model={model}
+      printLayout={printLayout}
       fill={fill}
       unavailable={instead(LABELS.noWebGl)}
     />

@@ -89,9 +89,9 @@ export function cameraPositionFor({ centre, distance }: Framing, toward: Vec3): 
   ];
 }
 
-/** The camera at the start: on +Z of the centre, the front of the product. */
-export const startPosition = (framing: Framing): Vec3 =>
-  cameraPositionFor(framing, FRONT_DIRECTION);
+/** The camera at the start: in front of the product (+Z of the centre), or where the artwork on show is. */
+export const startPosition = (framing: Framing, toward: Vec3 = FRONT_DIRECTION): Vec3 =>
+  cameraPositionFor(framing, toward);
 
 export type ViewId = keyof typeof MODEL3D_VIEW_LABELS.turn;
 
@@ -140,11 +140,27 @@ const CUP_DESIGN_VIEWS: readonly ViewTarget[] = [
   target("LEFT", -1, 0),
 ];
 
-/** The views of a customer's design, named shortly ("Trước", "Sau"…): the product is known, only its side is asked. */
+/**
+ * The same of a cup printed on two sides: its prints stand a quarter of the way round from the seam, one each way
+ * (`printFrames` of the storefront's studio), and the first is its front. At +Z there is only the bare cup between them.
+ */
+const TWO_SIDED_CUP_VIEWS: readonly ViewTarget[] = [
+  target("BODY-front", -1, 0),
+  target("RIGHT", 0, 1),
+  target("BODY-back", 1, 0),
+  target("LEFT", 0, -1),
+];
+
+/**
+ * The views of a customer's design, named shortly ("Trước", "Sau"…): the product is known, only its side is asked. The
+ * first is where the view opens. `printLayout` is the one the customer chose (`print.layout`).
+ */
 export function designViewTargets(
   kind: ProductKind,
   codes: readonly PrintAreaCode[],
+  printLayout?: string | null,
 ): ViewTarget[] {
-  const views = kind === "cup" ? CUP_DESIGN_VIEWS : viewTargets(kind, codes);
+  const cup = printLayout === "TWO_SIDES" ? TWO_SIDED_CUP_VIEWS : CUP_DESIGN_VIEWS;
+  const views = kind === "cup" ? cup : viewTargets(kind, codes);
   return views.map((view) => ({ ...view, label: DESIGN_ARTWORK_LABELS.turn[view.id] }));
 }

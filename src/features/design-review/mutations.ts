@@ -102,7 +102,7 @@ export type DecideDesignMutation = ReturnType<typeof useDecideDesign>;
 
 /**
  * "Duyệt tất cả": cache chi tiết vòng được ghi bằng `round` trong response (không tải lại). Thiết kế đã duyệt người
- * duyệt vẫn đọc được (docs 12 BR-03) → tải lại dữ liệu của chúng; danh sách vòng được tải lại. Hết giờ / mất kết
+ * duyệt vẫn đọc được (docs 12 BR-03) → tải lại dữ liệu của chúng; danh sách vòng và tổng hợp in được tải lại. Hết giờ / mất kết
  * nối: BE có thể đã duyệt xong → không gửi lại, tải lại vòng để thấy kết quả thật.
  */
 export function useApproveRound(roundId: string) {
@@ -121,6 +121,7 @@ export function useApproveRound(roundId: string) {
           void queryClient.invalidateQueries({ queryKey: designKeys.plateOptions(designId) });
       }
       void queryClient.invalidateQueries({ queryKey: roundKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: roundKeys.printSummaries() });
       // Thiết kế không duyệt được → toast lỗi (bảng kết quả vẫn ghi lý do từng bản): một bản thì nói luôn lý do.
       const failed = result.outcomes.filter((entry) => entry.outcome === "NOT_APPROVED");
       const [only] = failed;

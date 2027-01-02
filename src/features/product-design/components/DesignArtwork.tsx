@@ -26,6 +26,8 @@ const NOTES: Partial<Record<View, string>> = {
 };
 
 export interface DesignArtworkProps extends ArtworkRequest {
+  /** Where the customer's print choice puts the artwork (`print.layout`). */
+  printLayout?: string | null;
   /** The picture the customer sent, in the size of the place: `fill` takes all the height left. */
   picture: (size: "stage" | "fill") => ReactNode;
   /** Fill the height of the place it is put in (a dialog), which must be a flex column. */
@@ -40,6 +42,7 @@ export interface DesignArtworkProps extends ArtworkRequest {
  * it holds from one design to the next and between the page and the large view.
  */
 export function DesignArtwork({
+  printLayout,
   picture,
   fill = false,
   onEnlarge,
@@ -103,6 +106,7 @@ export function DesignArtwork({
             mode={view}
             artwork={state.artwork}
             model={state.model}
+            printLayout={printLayout}
             modelUrl={state.modelUrl}
             picture={picture(size)}
             fill={fill}

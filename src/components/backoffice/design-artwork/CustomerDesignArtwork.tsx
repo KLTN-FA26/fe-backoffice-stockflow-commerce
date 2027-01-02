@@ -45,6 +45,7 @@ export function CustomerDesignArtwork({
       }
       retryFile={artifacts.isError ? () => void artifacts.refetch() : undefined}
       artworkForm={design.print?.artworkForm}
+      printLayout={design.print?.layout}
       underReview={UNDER_REVIEW.includes(design.status)}
       fill={fill}
       onEnlarge={onEnlarge}

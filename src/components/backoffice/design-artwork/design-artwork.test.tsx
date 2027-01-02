@@ -39,15 +39,23 @@ vi.mock("@/features/product-design", async () => ({
     designId,
     file,
     underReview,
+    printLayout,
     onEnlarge,
   }: {
     designId: string;
     file: { artifactId: string; outdated: boolean } | null | undefined;
     underReview: boolean;
+    printLayout?: string | null;
     onEnlarge?: () => void;
   }) => (
     <div data-testid="artwork">
-      {[designId, file?.artifactId, file?.outdated && "cũ", underReview && "đang duyệt"]
+      {[
+        designId,
+        file?.artifactId,
+        file?.outdated && "cũ",
+        underReview && "đang duyệt",
+        printLayout,
+      ]
         .filter(Boolean)
         .join(" | ")}
       {onEnlarge && <button onClick={onEnlarge}>Xem lớn</button>}
@@ -88,6 +96,18 @@ describe("trang duyệt một thiết kế", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByTestId("artwork")).toBeInTheDocument();
+  });
+
+  it("nói cho khung 3D biết kiểu vùng in, để mở đúng mặt có in", async () => {
+    const print = { methodCode: "SCREEN", methodName: "In lụa", layout: "TWO_SIDES" };
+    mockApi("PRODUCTION_COORDINATOR", {
+      get: {
+        ...ofDesign(DESIGN_ID, { ...PENDING_DESIGN, print }),
+        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      },
+    });
+    renderScreen(<DesignReviewWithArtwork id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    await waitFor(() => expect(screen.getByTestId("artwork")).toHaveTextContent(/TWO_SIDES/));
   });
 });
 

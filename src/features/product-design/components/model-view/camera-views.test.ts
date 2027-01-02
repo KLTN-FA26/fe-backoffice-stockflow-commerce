@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
 
 import { MODEL3D_VIEW } from "@/constants/numbers";
 
+import { findPrintObjects } from "../../model3d/find-print-meshes";
 import { loadGlb } from "../../model3d/load";
+import { printGeometry } from "../../model3d/print-uv";
+import { uvToSurfacePoint } from "../../model3d/test-support/cup-body-geometry";
+import { cup12oz, cupBody } from "../../model3d/test-support/fixtures";
 import {
   boxBounds,
   cameraPositionFor,
@@ -19,17 +23,19 @@ import {
   viewTargets,
 } from "./camera-views";
 
+import type { Group } from "three";
 import type { Framing } from "./camera-views";
 
-async function sampleBox(): Promise<Box3> {
+async function sampleCup(): Promise<Group> {
   const file = readFileSync(path.resolve(process.cwd(), "public/mock/models/sample-cup-12oz.glb"));
   // A buffer made in this window: the loader tells bytes from text by its own `ArrayBuffer`.
   const bytes = new ArrayBuffer(file.byteLength);
   new Uint8Array(bytes).set(file);
   const root = await loadGlb(bytes);
   root.updateMatrixWorld(true);
-  return new Box3().setFromObject(root);
+  return root;
 }
+const sampleBox = async () => new Box3().setFromObject(await sampleCup());
 
 describe("framing on the sample's real bounding box", () => {
   it("is centred on the box and sized by its half diagonal", async () => {
@@ -173,7 +179,50 @@ describe("designViewTargets: the sides a customer's design is looked at from", (
     ]);
   });
 
-  it("a bag has only the faces it prints", () => {
+  it("a cup printed on two sides: in front of its first print, a quarter round from the seam", () => {
+    expect(seen("cup", ["BODY"], "TWO_SIDES")).toEqual([
+      ["Trước", -1, 0],
+      ["Phải", 0, 1],
+      ["Sau", 1, 0],
+      ["Trái", 0, -1],
+    ]);
+    expect(seen("cup", ["BODY"], "FULL_WRAP")[0]).toEqual(["Trước", 0, 1]);
+    const [front] = designViewTargets("cup", ["BODY"], "TWO_SIDES");
+    const framing = { centre: [0, 50, 0], radius: 60, reach: 40, distance: 300 } as Framing;
+    const [x, , z] = startPosition(framing, front?.direction);
+    expect(x).toBeLessThan(-200);
+    expect(z).toBeCloseTo(0);
+  });
+
+  it("the front and back of a cup printed on two sides are where its first and second print land", async () => {
+    // The storefront centres the two print frames ("Mặt trước", "Mặt sau") at ¼ and ¾ of the band from the seam.
+    const mesh = findPrintObjects(await sampleCup())[0]?.mesh;
+    const { model } = cup12oz;
+    if (!mesh || model.kind !== "parametric-cup") throw new Error("no print:BODY of a cup");
+    const geometry = printGeometry(mesh, { code: "BODY", surface: cupBody }, model);
+    const [position, uv] = [geometry.getAttribute("position"), geometry.getAttribute("uv")];
+    const [u0, u1] = cupBody.uRange;
+    const sideAt = (fraction: number) => {
+      const middle = new Vector3();
+      for (let i = 0; i < position.count; i++) {
+        const { u } = uvToSurfacePoint(cupBody, [uv.getX(i), uv.getY(i)]);
+        if (Math.abs((u - u0) / (u1 - u0) - fraction) < 0.05)
+          middle.add(new Vector3(position.getX(i), 0, position.getZ(i)));
+      }
+      return middle.normalize();
+    };
+    const [front, , back] = designViewTargets("cup", ["BODY"], "TWO_SIDES");
+    for (const [view, fraction] of [
+      [front, 0.25],
+      [back, 0.75],
+    ] as const) {
+      const [x, , z] = view?.direction ?? [0, 0, 0];
+      expect(new Vector3(x, 0, z).normalize().dot(sideAt(fraction))).toBeGreaterThan(0.99);
+    }
+  });
+
+  it("a bag has only the faces it prints, on two sides as on one", () => {
+    expect(seen("bag", ["FRONT", "BACK"], "TWO_SIDES")[0]).toEqual(["Trước", 0, 1]);
     expect(seen("bag", ["FRONT", "BACK"])).toEqual([
       ["Trước", 0, 1],
       ["Sau", 0, -1],

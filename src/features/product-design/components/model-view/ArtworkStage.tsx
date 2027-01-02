@@ -25,12 +25,14 @@ interface ArtworkStageProps {
   root: Object3D;
   artwork: Artwork;
   model: MeasuredModel;
+  /** Where the customer's print choice puts the artwork (`print.layout`). */
+  printLayout: string | null | undefined;
   fill: boolean;
   /** Shown instead when the browser cannot draw 3D, or stops drawing it. */
   unavailable: ReactNode;
 }
 
-function ArtworkScene({ root, artwork, model, fill, unavailable }: ArtworkStageProps) {
+function ArtworkScene({ root, artwork, model, printLayout, fill, unavailable }: ArtworkStageProps) {
   const [lost, setLost] = useState(false);
   const { request, framing, turn, isBox, canOpen, lidOpen, toggleLid } = useStageCamera(
     root,
@@ -59,6 +61,8 @@ function ArtworkScene({ root, artwork, model, fill, unavailable }: ArtworkStageP
 
   if (lost) return unavailable;
   const codes = source.printAreas.map((area) => area.code);
+  const kind = PRODUCT_KIND[model.kind];
+  const targets = designViewTargets(kind, codes, printLayout);
   // A part the file does not have, or that could not be built: said, never left looking like an unprinted face.
   const missing = view
     ? source.printAreas.filter(({ code }) => !view.shown.some((shown) => shown.code === code))
@@ -69,8 +73,10 @@ function ArtworkScene({ root, artwork, model, fill, unavailable }: ArtworkStageP
         root={root}
         view={view}
         framing={framing}
+        // A bag or a box opens on its front, whichever of its faces is printed first.
+        start={kind === "cup" ? targets[0]?.direction : undefined}
         request={request}
-        targets={designViewTargets(PRODUCT_KIND[model.kind], codes)}
+        targets={targets}
         label={LABELS.canvas}
         controlsBelow={isBox}
         fill={fill}

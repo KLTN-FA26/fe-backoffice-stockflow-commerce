@@ -267,8 +267,16 @@ export const PRINT_SUMMARY_STAGE_LABELS: Readonly<Record<string, string>> = {
 /** Khối "Tổng hợp in theo dự án" trên chi tiết vòng duyệt (FE-02 §B8 `print-summary`, FE-01 §3.2 bước 9). */
 export const PRINT_SUMMARY_LABELS = {
   title: "Tổng hợp in theo dự án",
-  description: (withCustomer: number, waitingForSales: number) =>
-    `Còn ${withCustomer} bản ở khách, ${waitingForSales} bản chờ Sale. Chưa tới lượt Điều phối.`,
+  /** Chỉ nói những bản còn ở bước trước; không còn bản nào thì Điều phối đã nhận đủ. */
+  description: (withCustomer: number, waitingForSales: number) => {
+    const before = [
+      withCustomer > 0 && `${withCustomer} bản ở khách`,
+      waitingForSales > 0 && `${waitingForSales} bản chờ Sale`,
+    ].filter(Boolean);
+    return before.length > 0
+      ? `Còn ${before.join(", ")}, chưa tới lượt Điều phối.`
+      : "Mọi bản của dự án đã tới bước Điều phối.";
+  },
   byMethod: "Theo cách in",
   designs: "Bản chờ duyệt và đã duyệt",
   colMethod: "Cách in",

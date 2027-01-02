@@ -20,8 +20,16 @@ vi.mock("../artwork/read-artwork", async (original) => ({
   freeArtwork: vi.fn(),
 }));
 vi.mock("./LazyArtworkView", () => ({
-  LazyArtworkView: ({ mode, modelUrl }: { mode: string; modelUrl: string | null }) => (
-    <p>{`Khung ${mode} ${modelUrl ?? "không model"}`}</p>
+  LazyArtworkView: ({
+    mode,
+    modelUrl,
+    printLayout,
+  }: {
+    mode: string;
+    modelUrl: string | null;
+    printLayout?: string;
+  }) => (
+    <p>{`Khung ${mode} ${modelUrl ?? "không model"}${printLayout ? ` ${printLayout}` : ""}`}</p>
   ),
 }));
 
@@ -87,6 +95,11 @@ describe("DesignArtwork", () => {
     expect(readArtwork).toHaveBeenCalledOnce();
     expect(vi.mocked(readArtwork).mock.calls[0]?.[2]).toMatchObject({ hint: "RECT_MEDIAN" });
     expect(fetchFile).toHaveBeenCalledOnce();
+  });
+
+  it("tells the 3D where the print stands, so it opens on a printed side", async () => {
+    open({ printLayout: "TWO_SIDES" });
+    expect(await screen.findByText(/^Khung model .* TWO_SIDES$/)).toBeVisible();
   });
 
   it("the view is in the link", async () => {

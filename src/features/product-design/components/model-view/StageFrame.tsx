@@ -21,6 +21,7 @@ export function StageFrame({
   root,
   view,
   framing,
+  start,
   request,
   targets,
   label,
@@ -33,6 +34,8 @@ export function StageFrame({
   root: Object3D;
   view: PrintView | null;
   framing: Framing;
+  /** The side the view opens on; the front of the product when not given. */
+  start?: Vec3;
   request: TurnRequest | null;
   targets: readonly ViewTarget[];
   /** What the canvas shows, for a person who does not see it. */
@@ -61,6 +64,7 @@ export function StageFrame({
           root={root}
           view={view}
           framing={framing}
+          start={start}
           request={request}
           onLost={onLost}
         />
