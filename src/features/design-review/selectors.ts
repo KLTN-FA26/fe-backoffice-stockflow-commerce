@@ -4,10 +4,8 @@ import { DESIGN_GENERATED_ROLES, DESIGN_PERMISSIONS, DESIGN_SUBMISSION_ROLES } f
 
 import { formatFixed } from "@/lib/format";
 
-import { roundStateOf } from "./sales-selectors";
 import { customerSkuSchema } from "./schemas";
 
-import type { DesignRoundState } from "@/constants";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type {
   Design,
@@ -148,26 +146,6 @@ export function pendingInRound(round: Pick<ReviewRound, "designs">): {
       ? [{ id: designId, version: design.version }]
       : [],
   );
-}
-
-/**
- * Đếm theo vị trí trong lượt (`roundState`, FE-02 §B6) nhìn từ Điều phối: còn chờ = bản Sale đã chuyển, đang
- * `PENDING_REVIEW`; bản còn ở bước Sale (`atSales`) và bản khách đã rút không phải việc của Điều phối.
- */
-export function roundProgress(round: Pick<ReviewRound, "designs">): {
-  approved: number;
-  returned: number;
-  waiting: number;
-  atSales: number;
-} {
-  const count = (state: DesignRoundState) =>
-    round.designs.filter((entry) => roundStateOf(entry) === state).length;
-  return {
-    approved: count("APPROVED"),
-    returned: count("RETURNED"),
-    waiting: count("PENDING_REVIEW"),
-    atSales: count("SALES_REVIEW"),
-  };
 }
 
 /**

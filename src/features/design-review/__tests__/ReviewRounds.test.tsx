@@ -6,7 +6,8 @@ import { toast } from "@/components/shared/Toast";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ReviewRoundDetail, ReviewRoundList } from "..";
-import { pendingInRound, roundProgress } from "../selectors";
+import { roundProgress } from "../round-view";
+import { pendingInRound } from "../selectors";
 import { noDialog } from "./artwork-slot";
 import {
   CUSTOMER,
@@ -65,6 +66,18 @@ function round(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+/** Một bản mỗi kết quả: Điều phối trả lại, khách rút, còn chờ duyệt, còn ở bước Sale. */
+const ONE_OF_EACH = [
+  { designId: D1, outcome: "RETURNED", roundState: "RETURNED" },
+  { designId: D2, roundState: "WITHDRAWN" },
+  { designId: D3, design: design(D3, "Ly C"), roundState: "PENDING_REVIEW" },
+  {
+    designId: D4,
+    design: design(D4, "Ly D", { status: "SALES_REVIEW" }),
+    roundState: "SALES_REVIEW",
+  },
+];
 
 function open(
   post: Record<string, () => unknown> = {},
@@ -147,7 +160,26 @@ describe("selector vòng duyệt", () => {
   });
 
   it("roundProgress: đếm đã duyệt / đã trả lại / còn chờ", () => {
-    expect(roundProgress(r)).toEqual({ approved: 1, returned: 1, waiting: 2, atSales: 0 });
+    expect(roundProgress(r)).toEqual({
+      approved: 1,
+      returned: 1,
+      withdrawn: 0,
+      waiting: 2,
+      atSales: 0,
+      decided: 2,
+    });
+  });
+
+  it("roundProgress: bản khách đã rút là bản không còn chờ", () => {
+    const withdrawn = round({ designs: ONE_OF_EACH }) as unknown as typeof r;
+    expect(roundProgress(withdrawn)).toEqual({
+      approved: 0,
+      returned: 1,
+      withdrawn: 1,
+      waiting: 1,
+      atSales: 1,
+      decided: 2,
+    });
   });
 });
 
@@ -168,6 +200,14 @@ describe("Danh sách vòng duyệt", () => {
       params: { page: number };
     };
     expect(call.params.page).toBe(0);
+  });
+
+  it("bản khách đã rút được đếm ở 'đã quyết'", async () => {
+    mockApi("PRODUCTION_COORDINATOR", {
+      get: { "/design-review-rounds": () => bePage([round({ designs: ONE_OF_EACH })]) },
+    });
+    renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR");
+    expect(await screen.findByText("1 / 2")).toBeInTheDocument();
   });
 
   it("trống: 'Chưa có bản Sale chuyển'", async () => {
@@ -570,6 +610,26 @@ describe("Chi tiết vòng duyệt", () => {
       ),
     ).toBeInTheDocument();
     expect(within(result).queryByText(/Plate choice/)).not.toBeInTheDocument();
+  });
+
+  it("hồ sơ vòng đếm đủ mọi thiết kế: có ô cho bản khách rút và bản còn ở Sale", async () => {
+    open({}, round({ designs: ONE_OF_EACH }));
+    await screen.findByText("Số thiết kế");
+    const fact = (label: string) =>
+      screen.getAllByText(label).find((el) => el.tagName === "DT")?.nextElementSibling;
+    expect(fact("Số thiết kế")).toHaveTextContent("4");
+    expect(fact("Đã duyệt")).toHaveTextContent("0");
+    expect(fact("Đã trả lại")).toHaveTextContent("1");
+    expect(fact("Khách đã rút")).toHaveTextContent("1");
+    expect(fact("Chờ Sale xem")).toHaveTextContent("1");
+    expect(fact("Còn chờ")).toHaveTextContent("1");
+  });
+
+  it("không có bản nào bị rút hay còn ở Sale → không hiện hai ô đó", async () => {
+    open();
+    await screen.findByText("Số thiết kế");
+    expect(screen.queryByText("Khách đã rút")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chờ Sale xem")).not.toBeInTheDocument();
   });
 
   it("vòng đã đóng → không có nút Duyệt tất cả", async () => {
