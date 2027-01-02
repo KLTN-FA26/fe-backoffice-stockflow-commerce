@@ -47,6 +47,14 @@ export function salesProgress(round: Pick<ReviewRound, "designs">): {
   };
 }
 
+/**
+ * Sale không còn gì để xem trong lượt. Lượt chỉ đóng (`closedAt`) khi Điều phối quyết xong các bản đã chuyển, nên ở màn
+ * của Sale "đang chờ" phải xét số bản còn chờ Sale — cùng nghĩa với bộ lọc WAITING / DECIDED của BE.
+ */
+export function salesDone(round: Pick<ReviewRound, "designs" | "closedAt">): boolean {
+  return round.closedAt != null || salesProgress(round).waiting === 0;
+}
+
 /** "2 chờ xem · 1 đã chuyển · 1 khách đã rút": only the outcomes that have a design, for the head of the round's table. */
 export function salesProgressText(round: Pick<ReviewRound, "designs">): string {
   const progress = salesProgress(round);

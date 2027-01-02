@@ -20,6 +20,7 @@ import { useSalesReview } from "@/features/design-review/sales-queries";
 import {
   forwardableInRound,
   SALES_FORWARD_BATCH_MAX,
+  salesDone,
   salesProgressText,
 } from "@/features/design-review/sales-selectors";
 import { waitingSince } from "@/features/design-review/selectors";
@@ -65,7 +66,7 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
   // BE nhận 1–20 bản mỗi lần: 20 bản đầu bây giờ, phần còn lại ở lần "Chuyển tất cả" sau.
   const batch = waiting.slice(0, SALES_FORWARD_BATCH_MAX);
   const rest = waiting.length - batch.length;
-  const open = round.closedAt == null;
+  const open = !salesDone(round);
   const waited = open ? waitingSince({ reviewRequestedAt: round.submittedAt }, now) : null;
 
   const send = (designs: { id: string; version: number }[]) =>
@@ -91,7 +92,13 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
           status={
             open
               ? { tone: "PENDING_APPROVAL", label: DESIGN_ROUND_LABELS.statusOpen }
-              : { tone: "CLOSED", label: DESIGN_ROUND_LABELS.statusClosed }
+              : {
+                  tone: "CLOSED",
+                  // Lượt còn mở là đang ở Điều phối: phần của Sale đã xong, chưa phải "Đã đóng"
+                  label: round.closedAt
+                    ? DESIGN_ROUND_LABELS.statusClosed
+                    : DESIGN_ROUND_LABELS.statusDecided,
+                }
           }
           // Whose round, since when, and the wording the customer agreed to: all there is besides the designs below
           meta={
