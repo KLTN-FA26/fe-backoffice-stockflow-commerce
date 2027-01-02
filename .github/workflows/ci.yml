@@ -5,8 +5,11 @@
 # test, build. Một check chỉ chạy khi có người nhớ ra thì không phải là check - ở đây nó chạy trên
 # mọi commit, đỏ thì không merge.
 #
-# Tách 4 bước thay vì gọi `pnpm run validate` một lần: script đó nối bằng `&&` nên dừng ở lỗi đầu
+# Tách từng bước thay vì gọi `pnpm run validate` một lần: script đó nối bằng `&&` nên dừng ở lỗi đầu
 # tiên, và log chỉ còn một bước "validate" đỏ - phải mở ra đọc mới biết hỏng ở đâu.
+#
+# Ba job: `check` (typecheck, lint, build), `test` (bộ test chia 4 phần chạy cùng lúc) và `validate` - job tổng, chỉ
+# xanh khi mọi phần kia xanh. Điều kiện merge nhìn vào `validate`, nên đổi cách chia không phải đổi tên check.
 # =============================================================================
 
 name: ci
@@ -25,10 +28,9 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  check:
     runs-on: ubuntu-latest
-    # Bộ test đã chạy 16–21 phút (27/11/2026): 20 phút làm job bị huỷ giữa chừng, không ra xanh / đỏ.
-    timeout-minutes: 40
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -58,10 +60,51 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
-      - name: Test
-        run: pnpm run test
-
       # Build cuối cùng, chậm nhất. Không cần .env: mọi biến server đều có giá trị mặc định
       # và chỉ được đọc lúc chạy, không phải lúc build.
       - name: Build
         run: pnpm run build
+
+  # Cả bộ test trên một máy đã lên tới 34 phút (02/01/2027), sát giới hạn 40 phút của job cũ. Vitest chia theo file:
+  # mỗi file chạy đúng một lần, ở đúng một phần. Muốn thêm phần: chỉ thêm số vào `shard`, mẫu số tự theo.
+  test:
+    name: test (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Một phần đỏ vẫn để các phần khác chạy hết: một lần chạy là thấy đủ mọi test hỏng.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  validate:
+    needs: [check, test]
+    # Luôn chạy: job bị bỏ qua (skipped) được GitHub tính là đạt, nên phần trước đỏ mà job này không chạy thì PR vẫn merge được.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Every part passed
+        env:
+          CHECK: ${{ needs.check.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "check: $CHECK, test: $TEST"
+          [ "$CHECK" = success ] && [ "$TEST" = success ]
