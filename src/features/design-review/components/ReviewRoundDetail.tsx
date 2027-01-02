@@ -12,11 +12,10 @@ import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { designReviewErrorMessage, isUncertainOutcome } from "@/features/design-review/errors";
 import { useApproveRound } from "@/features/design-review/mutations";
 import { useReviewRound } from "@/features/design-review/queries";
-import { viewableInRound } from "@/features/design-review/round-view";
+import { roundProgress, viewableInRound } from "@/features/design-review/round-view";
 import {
   pendingInRound,
   ROUND_APPROVE_BATCH_MAX,
-  roundProgress,
   waitingSince,
 } from "@/features/design-review/selectors";
 
@@ -163,6 +162,17 @@ function ReviewRoundDetailContent({ roundId, artworkOf }: ReviewRoundDetailProps
           <ProfileFact label={L.approved}>{tabular(String(progress.approved))}</ProfileFact>
           <ProfileFact label={L.returned}>{tabular(String(progress.returned))}</ProfileFact>
           <ProfileFact label={L.waitingCount}>{tabular(String(progress.waiting))}</ProfileFact>
+          {/* Chỉ hiện khi có: cộng các ô phải ra đúng "Số thiết kế". */}
+          {progress.withdrawn > 0 && (
+            <ProfileFact label={DESIGN_ROUND_LABELS.outcomeWithdrawn}>
+              {tabular(String(progress.withdrawn))}
+            </ProfileFact>
+          )}
+          {progress.atSales > 0 && (
+            <ProfileFact label={DESIGN_ROUND_LABELS.outcomeAtSales}>
+              {tabular(String(progress.atSales))}
+            </ProfileFact>
+          )}
         </ProfileFrame>
         {outcomes && <RoundApprovalResult result={outcomes} round={round} />}
         <RoundPrintSummary projectId={round.projectId} enabled={canApprove} />

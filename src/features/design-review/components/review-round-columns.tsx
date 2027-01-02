@@ -6,7 +6,8 @@ import { ADMIN_ROUTES, DESIGN_ROUND_LABELS } from "@/constants";
 
 import { formatDateTime } from "@/lib/format/date";
 
-import { roundProgress, waitingSince } from "@/features/design-review/selectors";
+import { roundProgress } from "@/features/design-review/round-view";
+import { waitingSince } from "@/features/design-review/selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL } from "@/components/shared/column-helpers";
@@ -53,10 +54,7 @@ export interface RoundColumnOptions {
 
 const COORDINATOR_OPTIONS: RoundColumnOptions = {
   href: ADMIN_ROUTES.designReviewRounds.detail,
-  progress: (row) => {
-    const { waiting, approved, returned } = roundProgress(row);
-    return { waiting, decided: approved + returned };
-  },
+  progress: roundProgress,
   done: (row) => row.closedAt != null,
 };
 

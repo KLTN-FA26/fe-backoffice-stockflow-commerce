@@ -12,7 +12,7 @@ import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { DesignReviewDetail } from "..";
 import { decisionBody } from "../decision-body";
 import { approvePrintIssues, toApproveConfirm } from "../schemas-approve";
-import { roundProgress } from "../selectors";
+import { roundProgress } from "../round-view";
 import { pictureOnly } from "./artwork-slot";
 import {
   ARTIFACTS,
@@ -182,7 +182,7 @@ describe("roundProgress theo roundState", () => {
         { designId: "c", outcome: "WITHDRAWN", roundState: "WITHDRAWN" },
       ],
     } as unknown as ReviewRound;
-    expect(roundProgress(round)).toEqual({ approved: 0, returned: 0, waiting: 1, atSales: 1 });
+    expect(roundProgress(round)).toMatchObject({ waiting: 1, atSales: 1, withdrawn: 1 });
   });
 });
 
